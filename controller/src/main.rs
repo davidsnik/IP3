@@ -1,36 +1,17 @@
 mod gui;
+mod subscriptions;
 
-use std::sync::Arc;
-use std::time::Duration;
-use iced::Subscription;
-use tokio::task;
-use tokio::sync::mpsc;
-use gui::{IcedMessage, IcedState};
-use tokio::time::sleep;
+use gui::IcedState;
+use subscriptions::ctrlc_subscriber;
 
-#[tokio::main]
-async fn main() {
-    let (iced_tx, mut iced_rx) = mpsc::channel(1);
+const ARENA_WIDTH: f64 = 5.0; // meters
+const ARENA_HEIGHT: f64 = 5.0; // meters
 
-    let iced_tx_ctrlc = iced_tx.clone();
-    ctrlc::set_handler(move || {
-        iced_tx_ctrlc.blocking_send(IcedMessage::CtrlC).expect("Error sending Ctrl-C handler message");
-    }).expect("Error setting Ctrl-C handler");
-
-    let mut state = IcedState::default();
-    state.value = 10;
-
-    let iced_tx_test = iced_tx.clone();
-    let _test_concurrent_task = task::spawn(async move {
-        loop {
-            iced_tx_test.send(IcedMessage::TestConcurrent).await.unwrap();
-            sleep(Duration::from_secs(1)).await;
-        }
-    });
-
+fn main() {
     iced::application("KITT controller", IcedState::update, IcedState::view)
+    .subscription(IcedState::subscription)
     .run_with(move || {
-        (state, iced::Task::none())
+        (IcedState::new(ARENA_WIDTH, ARENA_HEIGHT), iced::Task::none())
     })
     .unwrap();
 }
