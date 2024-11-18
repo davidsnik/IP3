@@ -7,3 +7,4 @@ edition = "2021"
 tokio = {version = "1.41.1", features = ["full"]}
 iced = {version = "0.13.1", features = ["canvas", "tokio"]}
 iced_futures = "0.13.2"
+serialport = "4.6.0"
