@@ -1,9 +1,7 @@
-use crate::subscriptions::ctrlc_subscriber;
-
 use super::arena::Arena;
 use super::message::IcedMessage;
 
-use iced::{widget::{button, canvas, column, container, text, Column}, window, Element, Task};
+use iced::{widget::canvas, window, Element, Task};
 use iced::Subscription;
 
 #[derive(Debug, Default)]
@@ -21,7 +19,7 @@ impl IcedState {
     pub fn subscription(&self) -> Subscription<IcedMessage> {
         let mut subscriptions: Vec<Subscription<IcedMessage>> = vec![];
 
-        subscriptions.push(ctrlc_subscriber());
+        // push subscriptions here in the future
 
         Subscription::batch(subscriptions)
     }
