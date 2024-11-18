@@ -3,6 +3,7 @@ use std::string::ToString;
 
 use byteorder::{BigEndian, WriteBytesExt};
 
+#[derive(Debug, Clone)]
 pub enum SerialPortReceiverMessage {
 
 }
@@ -10,7 +11,7 @@ pub enum SerialPortReceiverMessage {
 #[derive(Debug, PartialEq, Eq)]
 pub struct ParseSerialPortReceiverMessageError;
 
-impl FromStr for SerialPortReceiverMessage {
+impl FromStr for SerialPortReceiverMessage { // TODO
     type Err = ParseSerialPortReceiverMessageError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
