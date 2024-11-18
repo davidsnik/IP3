@@ -5,7 +5,7 @@ use byteorder::{BigEndian, WriteBytesExt};
 
 #[derive(Debug, Clone)]
 pub enum SerialPortReceiverMessage {
-
+    TEMPORARY
 }
 
 #[derive(Debug, PartialEq, Eq)]
