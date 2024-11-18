@@ -577,6 +577,7 @@ dependencies = [
 name = "controller"
 version = "0.1.0"
 dependencies = [
+ "byteorder",
  "iced",
  "iced_futures",
  "serialport",
