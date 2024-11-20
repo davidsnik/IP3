@@ -62,7 +62,7 @@ impl SerialPortManager {
         };
 
         let serial_worker_handle = task::spawn(async move {
-            let mut recv_interval = time::interval(Duration::from_millis(100)); // TODO calculate min period (double of minimum required by baudrate?)
+            let mut recv_interval = time::interval(Duration::from_millis(1000)); // TODO calculate min period (double of minimum required by baudrate?)
         'serial_worker_loop:
             loop {
                 let mut recv_buff = Vec::new();
@@ -71,9 +71,14 @@ impl SerialPortManager {
                     _ = recv_interval.tick() => {
                         if let Err(errmsg) = serialport_connection.read_to_end(&mut recv_buff) {
                             println!("Error occured while attempting to receive serialport message: {}", errmsg);
-                            break;
+                            //break;
                         }
-                        let mut last_delim_i = None;
+
+                        let msg = String::from_utf8(recv_buff.clone()).unwrap();
+                        serial_receiver_tx.send(SerialPortReceiverMessage::TEMPORARY(msg)).await.unwrap();
+                        recv_buff.truncate(0);
+
+                        /*let mut last_delim_i = None;
                         for (i, c) in recv_buff.iter().enumerate() {
                             if c == &b'\n' {
                                 let mut word = None;
@@ -101,14 +106,16 @@ impl SerialPortManager {
                             } else {
                                 recv_buff.truncate(0);
                             }
-                        }                        
+                        }*/                
                     }
                     msg = serial_sender_rx.recv() => {
                         if let Some(msg) = msg {
+                            println!("sendingmsg: {}", msg.to_string());
                             if let Err(errmsg) = serialport_connection.write_all(msg.to_string().as_bytes()) {
                                 println!("Serialport connection write_all call was interrupted: {}", errmsg);
                                 break;
                             }
+                            serialport_connection.flush();
                         } else {
                             break;
                         }
