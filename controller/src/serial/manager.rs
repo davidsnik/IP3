@@ -61,66 +61,50 @@ impl SerialPortManager {
             }
         };
 
+        sleep(Duration::from_secs(2)).await;
+
         let serial_worker_handle = task::spawn(async move {
-            let mut recv_interval = time::interval(Duration::from_millis(1000)); // TODO calculate min period (double of minimum required by baudrate?)
-        'serial_worker_loop:
+            let mut recv_interval = time::interval(Duration::from_millis(100));
             loop {
-                let mut recv_buff = Vec::new();
-                
+                let mut recv_buff = vec![0; 1000];                
                 tokio::select! {
                     _ = recv_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.read_to_end(&mut recv_buff) {
-                            println!("Error occured while attempting to receive serialport message: {}", errmsg);
-                            //break;
-                        }
-
-                        let msg = String::from_utf8(recv_buff.clone()).unwrap();
-                        serial_receiver_tx.send(SerialPortReceiverMessage::TEMPORARY(msg)).await.unwrap();
-                        recv_buff.truncate(0);
-
-                        /*let mut last_delim_i = None;
-                        for (i, c) in recv_buff.iter().enumerate() {
-                            if c == &b'\n' {
-                                let mut word = None;
-
-                                if last_delim_i.is_none() && i != 0 {
-                                    word = Some(std::str::from_utf8(&recv_buff[..i]));
-                                } else if last_delim_i.as_ref().unwrap() + 1 != i {
-                                    word = Some(std::str::from_utf8(&recv_buff[(last_delim_i.as_ref().unwrap() + 1)..i]));
-                                }
-                                last_delim_i = Some(i);
-
-                                if let Some(Ok(word)) = word {
-                                    if let Ok(msg) = SerialPortReceiverMessage::from_str(word) {
-                                        if let Err(errmsg) = serial_receiver_tx.send(msg).await {
-                                            println!("Error occured while attempting to send SerialPortReceiverMessage: {}", errmsg);
-                                            break 'serial_worker_loop;
-                                        }
+                        let res = serialport_connection.read(&mut recv_buff);
+                        match res {
+                            Ok(res) => {
+                                if res != 0 {
+                                    let msg = String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap();
+                                    match SerialPortReceiverMessage::from_str(&msg) {
+                                        Ok(res) => {
+                                            serial_receiver_tx.send(res).await.unwrap();
+                                        },
+                                        Err(_errmsg) => {
+                                            println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {}", msg);
+                                        },
                                     }
+                                    
                                 }
+                            },
+                            Err(_errmsg) => {
+                                //println!("Error occured while attempting to receive serialport message: {}", errmsg);
+                                //break;
+                                continue; // TODO break on non recoverable error
                             }
-                        }
-                        if let Some(last_delim_i) = last_delim_i {
-                            if last_delim_i + 1 < recv_buff.len() {
-                                recv_buff = (&recv_buff[last_delim_i + 1..]).to_vec();
-                            } else {
-                                recv_buff.truncate(0);
-                            }
-                        }*/                
+                        }         
                     }
                     msg = serial_sender_rx.recv() => {
                         if let Some(msg) = msg {
-                            println!("sendingmsg: {}", msg.to_string());
-                            if let Err(errmsg) = serialport_connection.write_all(msg.to_string().as_bytes()) {
+                            if let Err(errmsg) = serialport_connection.write(msg.to_string().as_bytes()) {
                                 println!("Serialport connection write_all call was interrupted: {}", errmsg);
                                 break;
                             }
-                            serialport_connection.flush();
                         } else {
                             break;
                         }
                     }
                 }
+
+                let _ = serialport_connection.flush();
             }
         });
 

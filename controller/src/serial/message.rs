@@ -5,7 +5,8 @@ use byteorder::{BigEndian, WriteBytesExt};
 
 #[derive(Debug, Clone)]
 pub enum SerialPortReceiverMessage {
-    TEMPORARY(String)
+    UltrasoneData(u16, u16),
+    VoltageData(f32)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,7 +30,6 @@ impl FromStr for SerialPortReceiverMessage { // TODO
 pub enum SerialStatusRequest {
     BatteryVoltage,
     Distance,
-    All
 }
 
 pub enum SerialPortSenderMessage { // See KITT datasheet for more details
@@ -76,7 +76,6 @@ impl ToString for SerialPortSenderMessage {
                 match *serial_status_request {
                     SerialStatusRequest::BatteryVoltage => {"Sv\n".to_string()},
                     SerialStatusRequest::Distance => {"Sd\n".to_string()},
-                    SerialStatusRequest::All => {"S\0\n".to_string()},
                 }
             },
         }
