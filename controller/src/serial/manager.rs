@@ -106,7 +106,7 @@ impl SerialPortManager {
                         }
                     }
                     _ = request_ultrasone_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::Distance).to_string().as_bytes()) {
+                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::UltrasoneDistance).to_string().as_bytes()) {
                             println!("Serialport connection write_all call was interrupted: {}", errmsg);
                             break;
                         }
