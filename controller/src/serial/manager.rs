@@ -68,8 +68,8 @@ impl SerialPortManager {
             let mut recv_interval = time::interval(Duration::from_millis(100));
             let mut request_ultrasone_interval = time::interval(Duration::from_millis(400));
             let mut request_voltage_interval = time::interval(Duration::from_millis(2000));
+            let mut recv_buff = vec![0; 1000];                
             loop {
-                let mut recv_buff = vec![0; 1000];                
                 tokio::select! {
                     _ = recv_interval.tick() => {
                         let res = serialport_connection.read(&mut recv_buff);
