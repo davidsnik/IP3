@@ -9,5 +9,6 @@ use crate::serial::{SerialPortReceiverMessage, SerialPortSenderMessage};
 pub enum IcedMessage {
     SerialServiceStarted(Sender<SerialPortSenderMessage>),
     SerialServiceMessage(SerialPortReceiverMessage),
+    IcedEventOccured(iced::Event),
     Exit
 }

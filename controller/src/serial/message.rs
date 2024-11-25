@@ -5,7 +5,8 @@ use byteorder::{BigEndian, WriteBytesExt};
 
 #[derive(Debug, Clone)]
 pub enum SerialPortReceiverMessage {
-    TEMPORARY
+    UltrasoneData(u16, u16),
+    VoltageData(f32)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,13 +30,13 @@ impl FromStr for SerialPortReceiverMessage { // TODO
 pub enum SerialStatusRequest {
     BatteryVoltage,
     Distance,
-    All
 }
 
 pub enum SerialPortSenderMessage { // See KITT datasheet for more details
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz
     ChangeAudioCode(u32), // Default value: 0
+    ChangeDirectionPwm(u8), // Default value 150
     ChangeCarrierFreq(u16), // Default value: 15000 Hz
     ChangeMotorPWM(u8), // Default value: 150
     ChangeRepetitionCounter(u16), // Default value: 25000 Hz
@@ -59,6 +60,9 @@ impl ToString for SerialPortSenderMessage {
                 buf.write_u32::<BigEndian>(*code).unwrap();
                 format!("C{}{}{}{}\n", buf[0], buf[1], buf[2], buf[3])
             },
+            SerialPortSenderMessage::ChangeDirectionPwm(val) => {
+                format!("D{}\n", val)
+            },
             SerialPortSenderMessage::ChangeCarrierFreq(freq) => {
                 let mut buf = vec![];
                 buf.write_u16::<BigEndian>(*freq).unwrap();
@@ -76,7 +80,6 @@ impl ToString for SerialPortSenderMessage {
                 match *serial_status_request {
                     SerialStatusRequest::BatteryVoltage => {"Sv\n".to_string()},
                     SerialStatusRequest::Distance => {"Sd\n".to_string()},
-                    SerialStatusRequest::All => {"S\0\n".to_string()},
                 }
             },
         }
