@@ -13,7 +13,7 @@ use crate::serial::{SerialPortManager, SerialPortSenderMessage};
 
 fn serial_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(100, |mut output| async move {
-        let (sender, mut receiver) = mpsc::channel::<SerialPortSenderMessage>(10);
+        let (sender, mut receiver) = mpsc::channel::<SerialPortSenderMessage>(100);
 
         if let Err(errmsg) = output.send(IcedMessage::SerialServiceStarted(sender)).await {
             println!("Failed to send message over output channel in serial worker stream {}", errmsg);
