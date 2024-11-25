@@ -2,6 +2,7 @@ use std::{str::FromStr, time::Duration};
 
 use super::message::{SerialPortSenderMessage, SerialPortReceiverMessage};
 use tokio::{sync::mpsc::{self, Receiver, Sender}, task::{self, JoinHandle}, time::{self, sleep}};
+use crate::serial::SerialStatusRequest;
 
 
 #[derive(Debug, Default)]
@@ -65,6 +66,8 @@ impl SerialPortManager {
 
         let serial_worker_handle = task::spawn(async move {
             let mut recv_interval = time::interval(Duration::from_millis(100));
+            let mut request_ultrasone_interval = time::interval(Duration::from_millis(400));
+            let mut request_voltage_interval = time::interval(Duration::from_millis(2000));
             loop {
                 let mut recv_buff = vec![0; 1000];                
                 tokio::select! {
@@ -99,6 +102,18 @@ impl SerialPortManager {
                                 break;
                             }
                         } else {
+                            break;
+                        }
+                    }
+                    _ = request_ultrasone_interval.tick() => {
+                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::Distance).to_string().as_bytes()) {
+                            println!("Serialport connection write_all call was interrupted: {}", errmsg);
+                            break;
+                        }
+                    }
+                    _ = request_voltage_interval.tick() => {
+                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::BatteryVoltage).to_string().as_bytes()) {
+                            println!("Serialport connection write_all call was interrupted: {}", errmsg);
                             break;
                         }
                     }
