@@ -36,7 +36,7 @@ pub enum SerialPortSenderMessage { // See KITT datasheet for more details
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz
     ChangeAudioCode(u32), // Default value: 0
-    ChangeDirectionPwm(u8), // Default value 150
+    ChangeDirectionPWM(u8), // Default value 150
     ChangeCarrierFreq(u16), // Default value: 15000 Hz
     ChangeMotorPWM(u8), // Default value: 150
     ChangeRepetitionCounter(u16), // Default value: 25000 Hz
@@ -60,7 +60,7 @@ impl ToString for SerialPortSenderMessage {
                 buf.write_u32::<BigEndian>(*code).unwrap();
                 format!("C{}{}{}{}\n", buf[0], buf[1], buf[2], buf[3])
             },
-            SerialPortSenderMessage::ChangeDirectionPwm(val) => {
+            SerialPortSenderMessage::ChangeDirectionPWM(val) => {
                 format!("D{}\n", val)
             },
             SerialPortSenderMessage::ChangeCarrierFreq(freq) => {

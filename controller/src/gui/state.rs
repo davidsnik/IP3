@@ -66,9 +66,9 @@ impl IcedState {
                                         //println!("{}", c.as_str());
                                         match c.as_str() {
                                             "w" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPwm(100)).await.unwrap();});},
+                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
                                             "s" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPwm(200)).await.unwrap();});},
+                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
                                             _ => {},
                                         }
                                     },
@@ -81,9 +81,9 @@ impl IcedState {
                                         //println!("{}", c.as_str());
                                         match c.as_str() {
                                             "w" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPwm(150)).await.unwrap();});},
+                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
                                             "s" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPwm(150)).await.unwrap();});},
+                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
                                             _ => {},
                                         }
                                     },
