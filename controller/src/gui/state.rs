@@ -1,5 +1,6 @@
 use crate::serial::SerialPortSenderMessage;
 use crate::subscriptions::serial::serial_subscriber;
+use crate::ultrasone_buffer::UltraSoneBuffer;
 
 use super::arena::Arena;
 use super::message::IcedMessage;
@@ -11,14 +12,18 @@ use iced::futures::channel::mpsc::Sender;
 #[derive(Debug, Default)]
 pub struct IcedState {
     pub arena: Arena,
-    pub serial_sender: Option<Sender<SerialPortSenderMessage>>
+    pub serial_sender: Option<Sender<SerialPortSenderMessage>>,
+    pub ultrasone_buffer: UltraSoneBuffer,
 }
 
 impl IcedState {
     pub fn new(arena_width: f64, arena_height: f64) -> Self {
-        IcedState {arena: Arena {
-            arena_width, arena_height, ..Default::default()
-        }, ..Default::default()}
+        IcedState {
+            arena: Arena {
+                arena_width, arena_height, ..Default::default()
+            },
+            ultrasone_buffer: UltraSoneBuffer::new(),
+            ..Default::default()}
     }
 
     pub fn subscription(&self) -> Subscription<IcedMessage> {
@@ -41,6 +46,9 @@ impl IcedState {
             },
             IcedMessage::SerialServiceMessage(serial_port_receiver_message) => {
                 // TODO
+
+                self.ultrasone_buffer.handle_new_message(serial_port_receiver_message);
+
                 Task::none()
             },
             IcedMessage::Exit => window::get_latest().and_then(window::close),
