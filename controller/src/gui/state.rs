@@ -1,5 +1,13 @@
-use crate::serial::SerialPortSenderMessage;
-use crate::subscriptions::serial::serial_subscriber;
+use crate::localisation::localisation_subscriber;
+use crate::localisation::LocalisationMessage;
+use crate::microphone::microphone_subscriber;
+use crate::microphone::MicrophoneMessage;
+use crate::obstacle::obstacle_subscriber;
+use crate::obstacle::ObstacleMessage;
+use crate::serial::SerialSenderMessage;
+use crate::serial::serial_subscriber;
+use crate::steering::steering_subscriber;
+use crate::steering::SteeringMessage;
 
 use super::arena::Arena;
 use super::message::IcedMessage;
@@ -18,7 +26,12 @@ use iced_futures::futures::StreamExt;
 #[derive(Debug, Default)]
 pub struct IcedState {
     pub arena: Arena,
-    pub serial_sender: Option<Sender<SerialPortSenderMessage>>
+
+    pub serial_sender: Option<Sender<SerialSenderMessage>>,
+    pub obstacle_sender: Option<Sender<ObstacleMessage>>,
+    pub microphone_sender: Option<Sender<MicrophoneMessage>>,
+    pub localisation_sender: Option<Sender<LocalisationMessage>>,
+    pub steering_sender: Option<Sender<SteeringMessage>>,
 }
 
 impl IcedState {
@@ -33,6 +46,10 @@ impl IcedState {
 
         subscriptions.push(iced::event::listen().map(IcedMessage::IcedEventOccured));
         subscriptions.push(serial_subscriber());
+        subscriptions.push(obstacle_subscriber());
+        subscriptions.push(microphone_subscriber());
+        subscriptions.push(localisation_subscriber());
+        subscriptions.push(steering_subscriber());
 
         Subscription::batch(subscriptions)
     }
@@ -47,8 +64,20 @@ impl IcedState {
                 self.serial_sender = Some(serial_sender);
                 Task::none()
             },
-            IcedMessage::SerialServiceMessage(serial_port_receiver_message) => {
-                // TODO
+            IcedMessage::ObstacleServiceStarted(obstacle_sender) => {
+                self.obstacle_sender = Some(obstacle_sender);
+                Task::none()
+            },
+            IcedMessage::MicrophoneServiceStarted(microphone_sender) => {
+                self.microphone_sender = Some(microphone_sender);
+                Task::none()
+            },
+            IcedMessage::LocalisationServiceStarted(localisation_sender) => {
+                self.localisation_sender = Some(localisation_sender);
+                Task::none()
+            },
+            IcedMessage::SteeringServiceStarted(steering_sender) => {
+                self.steering_sender = Some(steering_sender);
                 Task::none()
             },
             IcedMessage::IcedEventOccured(iced_event) => {
@@ -65,10 +94,10 @@ impl IcedState {
                                     KeyboardKey::Character(c) => {
                                         //println!("{}", c.as_str());
                                         match c.as_str() {
-                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
-                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
+                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
+                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
+                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
+                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
                                             _ => {},
                                         }
                                     },
@@ -80,10 +109,10 @@ impl IcedState {
                                     KeyboardKey::Character(c) => {
                                         //println!("{}", c.as_str());
                                         match c.as_str() {
-                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
-                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialPortSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
+                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
+                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
+                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
+                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
                                             _ => {},
                                         }
                                     },

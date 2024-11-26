@@ -9,11 +9,11 @@ use iced_futures::futures::StreamExt;
 
 use crate::constants;
 use crate::gui::IcedMessage;
-use crate::serial::{SerialPortManager, SerialPortSenderMessage};
+use crate::serial::{SerialPortManager, SerialSenderMessage};
 
 fn serial_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(100, |mut output| async move {
-        let (sender, mut receiver) = mpsc::channel::<SerialPortSenderMessage>(100);
+        let (sender, mut receiver) = mpsc::channel::<SerialSenderMessage>(100);
 
         if let Err(errmsg) = output.send(IcedMessage::SerialServiceStarted(sender)).await {
             println!("Failed to send message over output channel in serial worker stream {}", errmsg);
@@ -31,10 +31,10 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                         continue;
                     }
 
-                    if let Err(errmsg) = output.send(IcedMessage::SerialServiceMessage(recv_msg.unwrap())).await {
+                    /*if let Err(errmsg) = output.send(IcedMessage::SerialServiceMessage(recv_msg.unwrap())).await {
                         println!("Failed to send message over output channel in serial worker stream {}", errmsg);
                         break;
-                    }
+                    }*/ // TODO
 
                 }
 

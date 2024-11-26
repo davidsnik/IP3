@@ -1,14 +1,19 @@
 mod gui;
-mod subscriptions;
-mod serial;
 mod constants;
+mod serial;
+mod obstacle;
+mod microphone;
+mod localisation;
+mod steering;
+
+
 
 use std::time::Duration;
 
 use gui::IcedState;
 use serial::SerialPortManager;
-use serial::SerialPortReceiverMessage;
-use serial::SerialPortSenderMessage;
+use serial::SerialReceiverMessage;
+use serial::SerialSenderMessage;
 use serial::SerialStatusRequest;
 use serialport::SerialPortType;
 use tokio::time::sleep;

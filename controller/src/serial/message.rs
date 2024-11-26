@@ -4,24 +4,24 @@ use std::string::ToString;
 use byteorder::{BigEndian, WriteBytesExt};
 
 #[derive(Debug, Clone)]
-pub enum SerialPortReceiverMessage {
+pub enum SerialReceiverMessage {
     UltrasoneData(u16, u16),
     VoltageData(f32)
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct ParseSerialPortReceiverMessageError;
+pub struct ParseSerialReceiverMessageError;
 
-impl FromStr for SerialPortReceiverMessage { // TODO
-    type Err = ParseSerialPortReceiverMessageError;
+impl FromStr for SerialReceiverMessage { // TODO
+    type Err = ParseSerialReceiverMessageError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s.len() == 0 {
-            return Err(ParseSerialPortReceiverMessageError);
+            return Err(ParseSerialReceiverMessageError);
         }
 
         match s {
-            _ => Err(ParseSerialPortReceiverMessageError)
+            _ => Err(ParseSerialReceiverMessageError)
         }
     }
 }
@@ -32,7 +32,7 @@ pub enum SerialStatusRequest {
     UltrasoneDistance,
 }
 
-pub enum SerialPortSenderMessage { // See KITT datasheet for more details
+pub enum SerialSenderMessage { // See KITT datasheet for more details
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz
     ChangeAudioCode(u32), // Default value: 0
@@ -44,39 +44,39 @@ pub enum SerialPortSenderMessage { // See KITT datasheet for more details
 
 }
 
-impl ToString for SerialPortSenderMessage {
+impl ToString for SerialSenderMessage {
     fn to_string(&self) -> String {
         match self {
-            SerialPortSenderMessage::EnableAudio(status) => {
+            SerialSenderMessage::EnableAudio(status) => {
                 format!("A{}\n", if *status {1} else {0})
             },
-            SerialPortSenderMessage::ChangeBitFreq(freq) => {
+            SerialSenderMessage::ChangeBitFreq(freq) => {
                 let mut buf = vec![];
                 buf.write_u16::<BigEndian>(*freq).unwrap();
                 format!("B{}{}\n", buf[0], buf[1])
             },
-            SerialPortSenderMessage::ChangeAudioCode(code) => {
+            SerialSenderMessage::ChangeAudioCode(code) => {
                 let mut buf = vec![];
                 buf.write_u32::<BigEndian>(*code).unwrap();
                 format!("C{}{}{}{}\n", buf[0], buf[1], buf[2], buf[3])
             },
-            SerialPortSenderMessage::ChangeDirectionPWM(val) => {
+            SerialSenderMessage::ChangeDirectionPWM(val) => {
                 format!("D{}\n", val)
             },
-            SerialPortSenderMessage::ChangeCarrierFreq(freq) => {
+            SerialSenderMessage::ChangeCarrierFreq(freq) => {
                 let mut buf = vec![];
                 buf.write_u16::<BigEndian>(*freq).unwrap();
                 format!("F{}{}\n", buf[0], buf[1])
             },
-            SerialPortSenderMessage::ChangeMotorPWM(val) => {
+            SerialSenderMessage::ChangeMotorPWM(val) => {
                 format!("M{}\n", val)
             },
-            SerialPortSenderMessage::ChangeRepetitionCounter(val) => {
+            SerialSenderMessage::ChangeRepetitionCounter(val) => {
                 let mut buf = vec![];
                 buf.write_u16::<BigEndian>(*val).unwrap();
                 format!("R{}{}\n", buf[0], buf[1])
             },
-            SerialPortSenderMessage::GetStatus(serial_status_request) => {
+            SerialSenderMessage::GetStatus(serial_status_request) => {
                 match *serial_status_request {
                     SerialStatusRequest::BatteryVoltage => {"Sv\n".to_string()},
                     SerialStatusRequest::UltrasoneDistance => {"Sd\n".to_string()},

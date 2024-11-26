@@ -1,6 +1,6 @@
 use std::{str::FromStr, time::Duration};
 
-use super::message::{SerialPortSenderMessage, SerialPortReceiverMessage};
+use super::message::{SerialSenderMessage, SerialReceiverMessage};
 use tokio::{sync::mpsc::{self, Receiver, Sender}, task::{self, JoinHandle}, time::{self, sleep}};
 use crate::serial::SerialStatusRequest;
 
@@ -13,8 +13,8 @@ pub struct SerialPortManager {
     serialport_baudrate: u32,
 
     serial_worker_handle: Option<JoinHandle<()>>,
-    serial_receiver_rx: Option<Receiver<SerialPortReceiverMessage>>,
-    serial_sender_tx: Option<Sender<SerialPortSenderMessage>>,
+    serial_receiver_rx: Option<Receiver<SerialReceiverMessage>>,
+    serial_sender_tx: Option<Sender<SerialSenderMessage>>,
 }
 
 impl SerialPortManager {
@@ -27,7 +27,7 @@ impl SerialPortManager {
         }
     }
 
-    pub async fn recv(&mut self) -> Option<SerialPortReceiverMessage> {
+    pub async fn recv(&mut self) -> Option<SerialReceiverMessage> {
         if !self.is_started {
             self.start().await;
         }
@@ -35,7 +35,7 @@ impl SerialPortManager {
         self.serial_receiver_rx.as_mut().unwrap().recv().await
     }
 
-    pub async fn send(&mut self, message: SerialPortSenderMessage) -> Result<(), mpsc::error::SendError<SerialPortSenderMessage>> {
+    pub async fn send(&mut self, message: SerialSenderMessage) -> Result<(), mpsc::error::SendError<SerialSenderMessage>> {
         if !self.is_started {
             self.start().await;
         }
@@ -49,7 +49,7 @@ impl SerialPortManager {
         }
 
         let (serial_receiver_tx, serial_receiver_rx) = mpsc::channel(10);
-        let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialPortSenderMessage>(10);
+        let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialSenderMessage>(10);
 
         // closed upon drop
         let mut serialport_connection = loop {
@@ -77,7 +77,7 @@ impl SerialPortManager {
                             Ok(res) => {
                                 if res != 0 {
                                     let msg = String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap();
-                                    match SerialPortReceiverMessage::from_str(&msg) {
+                                    match SerialReceiverMessage::from_str(&msg) {
                                         Ok(res) => {
                                             serial_receiver_tx.send(res).await.unwrap();
                                         },
@@ -106,13 +106,13 @@ impl SerialPortManager {
                         }
                     }
                     _ = request_ultrasone_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::UltrasoneDistance).to_string().as_bytes()) {
+                        if let Err(errmsg) = serialport_connection.write(SerialSenderMessage::GetStatus(SerialStatusRequest::UltrasoneDistance).to_string().as_bytes()) {
                             println!("Serialport connection write_all call was interrupted: {}", errmsg);
                             break;
                         }
                     }
                     _ = request_voltage_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.write(SerialPortSenderMessage::GetStatus(SerialStatusRequest::BatteryVoltage).to_string().as_bytes()) {
+                        if let Err(errmsg) = serialport_connection.write(SerialSenderMessage::GetStatus(SerialStatusRequest::BatteryVoltage).to_string().as_bytes()) {
                             println!("Serialport connection write_all call was interrupted: {}", errmsg);
                             break;
                         }
