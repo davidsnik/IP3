@@ -13,7 +13,9 @@ use super::arena::Arena;
 use super::message::IcedMessage;
 
 use iced::futures::SinkExt;
+use iced::widget::container;
 use iced::Event as IcedEvent;
+use iced::Length;
 use iced::{widget::canvas, window, Element, Task};
 use iced::Subscription;
 use iced::futures::channel::mpsc::Sender;
@@ -35,9 +37,10 @@ pub struct IcedState {
 }
 
 impl IcedState {
-    pub fn new(arena_width: f64, arena_height: f64) -> Self {
+    pub fn new(arena_width: f32, arena_height: f32, mic1_pos: (f32, f32, f32), mic2_pos: (f32, f32, f32),
+    mic3_pos: (f32, f32, f32), mic4_pos: (f32, f32, f32), mic5_pos: (f32, f32, f32)) -> Self {
         IcedState { arena: Arena {
-            arena_width, arena_height, ..Default::default()
+            arena_width, arena_height, mic1_pos, mic2_pos, mic3_pos, mic4_pos, mic5_pos, ..Default::default()
         }, ..Default::default()}
     }
 
@@ -55,7 +58,10 @@ impl IcedState {
     }
 
     pub fn view(&self) -> Element<'_, IcedMessage> {
-        canvas(&self.arena).into()
+        container(canvas(&self.arena).height(800).width(800))
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .into()
     }
 
     pub fn update(&mut self, message: IcedMessage) -> Task<IcedMessage> {
