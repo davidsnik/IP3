@@ -1,7 +1,10 @@
 use std::str::FromStr;
 use std::string::ToString;
+use iced::futures::channel::mpsc::Sender;
 
 use byteorder::{BigEndian, WriteBytesExt};
+
+use crate::obstacle::ObstacleMessage;
 
 #[derive(Debug, Clone)]
 pub enum SerialReceiverMessage {
@@ -33,6 +36,8 @@ pub enum SerialStatusRequest {
 }
 
 pub enum SerialSenderMessage { // See KITT datasheet for more details
+    ReceivedObstacleSubscriptionSender(Sender<ObstacleMessage>),
+
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz
     ChangeAudioCode(u32), // Default value: 0
@@ -41,7 +46,6 @@ pub enum SerialSenderMessage { // See KITT datasheet for more details
     ChangeMotorPWM(u8), // Default value: 150
     ChangeRepetitionCounter(u16), // Default value: 25000 Hz
     GetStatus(SerialStatusRequest),
-
 }
 
 impl ToString for SerialSenderMessage {
@@ -82,6 +86,7 @@ impl ToString for SerialSenderMessage {
                     SerialStatusRequest::UltrasoneDistance => {"Sd\n".to_string()},
                 }
             },
+            _ => {"".to_string()},
         }
     }
 }

@@ -6,9 +6,11 @@ use iced::futures::channel::mpsc;
 use iced::futures::{SinkExt, Stream};
 use tokio::{task};
 use iced_futures::futures::StreamExt;
+use iced::futures::channel::mpsc::Sender;
 
 use crate::constants;
 use crate::gui::IcedMessage;
+use crate::serial::SerialSenderMessage;
 
 use super::SteeringMessage;
 
@@ -17,13 +19,29 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let (sender, mut receiver) = mpsc::channel::<SteeringMessage>(100);
 
         if let Err(errmsg) = output.send(IcedMessage::SteeringServiceStarted(sender)).await {
-            println!("Failed to send message over output channel in serial worker stream {}", errmsg);
+            println!("Failed to send message over output channel in steering worker stream {}", errmsg);
             return;
         }
 
-        loop {
+        let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
 
+        loop {
+            let received = receiver.next().await;
+            if received.is_none() {
+                break;
+            }
+
+            let received = received.unwrap();
+
+            match received {
+                SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
+                    serial_sender = Some(serial_sender_received);
+                },
+            }
         }
+
+        println!("Steering worker exiting...");
+        
     })
 }
 

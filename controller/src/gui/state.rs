@@ -62,22 +62,150 @@ impl IcedState {
         match message {
             IcedMessage::SerialServiceStarted(serial_sender) => {
                 self.serial_sender = Some(serial_sender);
+
+                let mut serial_sender = self.serial_sender.clone().unwrap();
+                
+                let obstacle_sender = self.obstacle_sender.clone();
+                
+                let steering_sender = self.steering_sender.clone();
+                let microphone_sender = self.microphone_sender.clone();
+
+                let _spreader_handle = tokio::task::spawn(async move {
+                    // Spreading already started subscribers to newly started subscriber
+                    if let Some(obstacle_sender) = obstacle_sender {
+                        if let Err(errmsg) = serial_sender.send(SerialSenderMessage::ReceivedObstacleSubscriptionSender(obstacle_sender)).await {
+                            println!("Failed to spread obstacle sender to serial subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                    // Spreading sender to alreade started subscribers
+                    if let Some(mut steering_sender) = steering_sender {
+                        if let Err(errmsg) = steering_sender.send(SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender.clone())).await {
+                            println!("Failed to spread serial sender to steering subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(mut microphone_sender) = microphone_sender {
+                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender.clone())).await {
+                            println!("Failed to spread serial sender to microphone subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                });
+
                 Task::none()
             },
             IcedMessage::ObstacleServiceStarted(obstacle_sender) => {
                 self.obstacle_sender = Some(obstacle_sender);
+
+                let mut obstacle_sender = self.obstacle_sender.clone().unwrap();
+                
+                let steering_sender = self.steering_sender.clone();
+                
+                let serial_sender = self.serial_sender.clone();
+
+                let _spreader_handle = tokio::task::spawn(async move {
+                    // Spreading already started subscribers to newly started subscriber
+                    if let Some(steering_sender) = steering_sender {
+                        if let Err(errmsg) = obstacle_sender.send(ObstacleMessage::ReceivedSteeringSubscriptionSender(steering_sender)).await {
+                            println!("Failed to spread steering sender to obstacle subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                    // Spreading sender to alreade started subscribers
+                    if let Some(mut serial_sender) = serial_sender {
+                        if let Err(errmsg) = serial_sender.send(SerialSenderMessage::ReceivedObstacleSubscriptionSender(obstacle_sender.clone())).await {
+                            println!("Failed to spread obstacle sender to serial subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                });
+
                 Task::none()
             },
             IcedMessage::MicrophoneServiceStarted(microphone_sender) => {
                 self.microphone_sender = Some(microphone_sender);
+
+                let mut microphone_sender = self.microphone_sender.clone().unwrap();
+                
+                let serial_sender = self.serial_sender.clone();
+                let localisation_sender = self.localisation_sender.clone();
+
+                let _spreader_handle = tokio::task::spawn(async move {
+                    // Spreading already started subscribers to newly started subscriber
+                    if let Some(serial_sender) = serial_sender {
+                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender)).await {
+                            println!("Failed to spread serial sender to microphone subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(localisation_sender) = localisation_sender {
+                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender)).await {
+                            println!("Failed to spread localisation sender to microphone subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                });
+
                 Task::none()
             },
             IcedMessage::LocalisationServiceStarted(localisation_sender) => {
                 self.localisation_sender = Some(localisation_sender);
+
+                let mut localisation_sender = self.localisation_sender.clone().unwrap();
+                
+                let steering_sender = self.steering_sender.clone();
+                
+                let microphone_sender = self.microphone_sender.clone();
+
+                let _spreader_handle = tokio::task::spawn(async move {
+                    // Spreading already started subscribers to newly started subscriber
+                    if let Some(steering_sender) = steering_sender {
+                        if let Err(errmsg) = localisation_sender.send(LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender)).await {
+                            println!("Failed to spread steering sender to localisation subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                    // Spreading sender to alreade started subscribers
+                    if let Some(mut microphone_sender) = microphone_sender {
+                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender.clone())).await {
+                            println!("Failed to spread localisation sender to microphone subscriber subscriber: {}", errmsg);
+                        }
+                    }                    
+                });
+
                 Task::none()
             },
             IcedMessage::SteeringServiceStarted(steering_sender) => {
                 self.steering_sender = Some(steering_sender);
+
+                let mut steering_sender = self.steering_sender.clone().unwrap();
+                
+                let serial_sender = self.serial_sender.clone();
+                
+                let obstacle_sender = self.obstacle_sender.clone();
+                let localisation_sender = self.localisation_sender.clone();
+
+                let _spreader_handle = tokio::task::spawn(async move {
+                    // Spreading already started subscribers to newly started subscriber
+                    if let Some(serial_sender) = serial_sender {
+                        if let Err(errmsg) = steering_sender.send(SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender)).await {
+                            println!("Failed to spread serial sender to steering subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                    // Spreading sender to alreade started subscribers
+                    if let Some(mut obstacle_sender) = obstacle_sender {
+                        if let Err(errmsg) = obstacle_sender.send(ObstacleMessage::ReceivedSteeringSubscriptionSender(steering_sender.clone())).await {
+                            println!("Failed to spread steering sender to obstacle subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(mut localisation_sender) = localisation_sender {
+                        if let Err(errmsg) = localisation_sender.send(LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender.clone())).await {
+                            println!("Failed to spread steering sender to localisation subscriber: {}", errmsg);
+                        }
+                    }
+                    
+                });
+
                 Task::none()
             },
             IcedMessage::IcedEventOccured(iced_event) => {

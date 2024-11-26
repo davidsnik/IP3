@@ -9,6 +9,9 @@ use iced_futures::futures::StreamExt;
 
 use crate::constants;
 use crate::gui::IcedMessage;
+use crate::localisation::LocalisationMessage;
+use crate::serial::SerialSenderMessage;
+use iced::futures::channel::mpsc::Sender;
 
 use super::MicrophoneMessage;
 
@@ -17,13 +20,32 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let (sender, mut receiver) = mpsc::channel::<MicrophoneMessage>(100);
 
         if let Err(errmsg) = output.send(IcedMessage::MicrophoneServiceStarted(sender)).await {
-            println!("Failed to send message over output channel in serial worker stream {}", errmsg);
+            println!("Failed to send message over output channel in microphone worker stream {}", errmsg);
             return;
         }
 
-        loop {
+        let mut localisation_sender: Option<Sender<LocalisationMessage>> = None;
+        let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
 
+        loop {
+            let received = receiver.next().await;
+            if received.is_none() {
+                break;
+            }
+
+            let received = received.unwrap();
+
+            match received {
+                MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender_received) => {
+                    localisation_sender = Some(localisation_sender_received);
+                },
+                MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
+                    serial_sender = Some(serial_sender_received);
+                }
+            }
         }
+
+        println!("Microphone worker exiting...");
     })
 }
 
