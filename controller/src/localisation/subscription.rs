@@ -48,9 +48,10 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                 },
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
                     let location = deconvolution_localiser.solve(&microphone_data);
-                    if let Some(steering_sender) = steering_sender.as_mut() {
-                        if let Err(err) = steering_sender.send(SteeringMessage::ReceivedNewLocation(location)).await {
+                    if let Some(steering_sender_unwrapped) = steering_sender.as_mut() {
+                        if let Err(err) = steering_sender_unwrapped.send(SteeringMessage::ReceivedNewLocation(location)).await {
                             eprintln!("An error occurred whilst trying to send the new location to the steering module: {err}");
+                            steering_sender = None;
                         }
                     }
                 }
