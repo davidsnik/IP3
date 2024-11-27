@@ -8,6 +8,7 @@ use crate::serial::SerialSenderMessage;
 pub enum SteeringMessage {
     ReceivedSerialSubscriptionSender(Sender<SerialSenderMessage>),
     ReceivedNewLocation(Location),
-    UltrasoneData(Option<u16>, Option<u16>),
+    UltrasoneDataLeft(u16),
+    UltrasoneDataRight(u16),
     VoltageData(f32)
 }

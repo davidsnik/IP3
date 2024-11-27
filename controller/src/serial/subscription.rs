@@ -39,7 +39,8 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     }
 
                     let steering_msg = match recv_msg.unwrap() {
-                        SerialReceiverMessage::UltrasoneData(left, right) => SteeringMessage::UltrasoneData(left, right),
+                        SerialReceiverMessage::UltrasoneDataLeft(dist) => SteeringMessage::UltrasoneDataLeft(dist),
+                        SerialReceiverMessage::UltrasoneDataRight(dist) => SteeringMessage::UltrasoneDataRight(dist),
                         SerialReceiverMessage::VoltageData(voltage) => SteeringMessage::VoltageData(voltage),
                     };
 

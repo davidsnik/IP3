@@ -48,7 +48,7 @@ impl SerialPortManager {
             self.stop().await;
         }
 
-        let (serial_receiver_tx, serial_receiver_rx) = mpsc::channel(10);
+        let (serial_receiver_tx, serial_receiver_rx) = mpsc::channel::<SerialReceiverMessage>(10);
         let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialSenderMessage>(10);
 
         // closed upon drop
@@ -62,7 +62,7 @@ impl SerialPortManager {
             }
         };
 
-        sleep(Duration::from_secs(2)).await;
+        sleep(Duration::from_secs(1)).await;
 
         let serial_worker_handle = task::spawn(async move {
             let mut recv_interval = time::interval(Duration::from_millis(SERIAL_RECV_INTERVAL));
@@ -76,16 +76,16 @@ impl SerialPortManager {
                         match res {
                             Ok(res) => {
                                 if res != 0 {
-                                    let msg = String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap();
-                                    match SerialReceiverMessage::from_str(&msg) {
-                                        Ok(res) => {
-                                            serial_receiver_tx.send(res).await.unwrap();
-                                        },
-                                        Err(_errmsg) => {
-                                            println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {}", msg);
-                                        },
+                                    for (msg, s) in String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap().split("\n").map(|s| (SerialReceiverMessage::from_str(s), s)) {
+                                        match msg {
+                                            Ok(res) => {
+                                                serial_receiver_tx.send(res).await.unwrap();
+                                            },
+                                            Err(_errmsg) => {
+                                                println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {}", s);
+                                            },
+                                        }
                                     }
-                                    
                                 }
                             },
                             Err(_errmsg) => {

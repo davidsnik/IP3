@@ -8,24 +8,51 @@ use crate::steering::SteeringMessage;
 
 #[derive(Debug, Clone)]
 pub enum SerialReceiverMessage {
-    UltrasoneData(Option<u16>, Option<u16>),
+    UltrasoneDataLeft(u16),
+    UltrasoneDataRight(u16),
     VoltageData(f32)
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ParseSerialReceiverMessageError;
 
-impl FromStr for SerialReceiverMessage { // TODO
+impl FromStr for SerialReceiverMessage {
     type Err = ParseSerialReceiverMessageError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        println!("received bytes: {:?}", s.as_bytes());
-        if s.len() == 0 {
-            return Err(ParseSerialReceiverMessageError);
-        }
-
-        match s {
-            _ => Err(ParseSerialReceiverMessageError)
+        //println!("received bytes: {:?}", s.as_bytes());
+        if s.starts_with("USL") {
+            match u16::from_str(&s[3..]) {
+                Ok(dist) => {
+                    Ok(SerialReceiverMessage::UltrasoneDataLeft(dist))
+                },
+                Err(errmsg) => {
+                    println!("Failed to parse sensor left distance to u16: {}", errmsg);
+                    Err(ParseSerialReceiverMessageError)
+                },
+            }
+        } else if s.starts_with("USR") {
+            match u16::from_str(&s[3..]) {
+                Ok(dist) => {
+                    Ok(SerialReceiverMessage::UltrasoneDataRight(dist))
+                },
+                Err(errmsg) => {
+                    println!("Failed to parse sensor right distance to u16: {}", errmsg);
+                    Err(ParseSerialReceiverMessageError)
+                },
+            }
+        } else if s.starts_with("VBATT") {
+            match f32::from_str(&s[5..(s.len()-1)]) {
+                Ok(voltage) => {
+                    Ok(SerialReceiverMessage::VoltageData(voltage))
+                },
+                Err(errmsg) => {
+                    println!("Failed to parse battery voltage to f32: {}", errmsg);
+                    Err(ParseSerialReceiverMessageError)
+                },
+            }
+        } else {
+            Err(ParseSerialReceiverMessageError)
         }
     }
 }
