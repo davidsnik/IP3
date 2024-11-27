@@ -37,6 +37,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                 SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
                     serial_sender = Some(serial_sender_received);
                 },
+                SteeringMessage::ReceivedNewLocation(location) => {
+                    println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
+                }
             }
         }
 

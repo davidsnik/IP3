@@ -1,3 +1,5 @@
+use std::error::Error;
+use std::path::PathBuf;
 use iced::{Event, event};
 use iced::widget::{button, center, checkbox, text, Column};
 use iced::{stream, window};
@@ -10,8 +12,10 @@ use iced::futures::channel::mpsc::Sender;
 
 use crate::constants;
 use crate::gui::IcedMessage;
+use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
+use crate::localisation::location::Location;
 use crate::steering::SteeringMessage;
-
+use crate::util::samples_from_wav_file;
 use super::LocalisationMessage;
 
 fn localisation_worker() -> impl Stream<Item = IcedMessage> {
@@ -33,13 +37,25 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
 
             let received = received.unwrap();
 
+            // TODO: Include this and do not unwrap
+            let ref_mic_data_path = PathBuf::from("assets/recordings/reference_trimmed.wav");
+            let ref_mic_data = samples_from_wav_file(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!");
+            let deconvolution_localiser = DeconvolutionLocaliser::new(ref_mic_data, None);
+            
             match received {
                 LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
                     steering_sender = Some(steering_sender_received);
                 },
+                LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
+                    let location = deconvolution_localiser.solve(&microphone_data);
+                    if let Some(steering_sender) = steering_sender.as_mut() {
+                        if let Err(err) = steering_sender.send(SteeringMessage::ReceivedNewLocation(location)).await {
+                            eprintln!("An error occurred whilst trying to send the new location to the steering module: {err}");
+                        }
+                    }
+                }
             }
         }
-
         println!("Localisation worker exiting...");
     })
 }
