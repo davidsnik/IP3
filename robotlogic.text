@@ -1,0 +1,55 @@
+
+L = distance between axis = 0.5
+aggrasive mut = 20
+speed = 165
+
+dy = yt - y(t-dt)
+dx = xt - x(t-dt)
+
+current_direction = arctan(dy/dx)
+
+speed_calculated = ((dy^2+dx^2)^0.5)/dt
+
+
+
+
+
+dy = y_objective - y_car 
+dx = x_objective - x_car
+
+objective_direction = arctan(dy/dx)
+
+
+net_direction = objective_direction - current_direction
+
+//30 degrees
+
+
+
+
+steering_message_raw = 150 - (net_direction)*aggrasive
+
+destination not met
+
+if safe area {
+	speed_message = speed
+
+	if (100 > steering_message_raw)
+		steering_message = 100
+	else if (200 < steering_message_raw)
+		steering_message = 200
+	else 
+		steering_message = steering_message_raw
+
+
+
+}
+else{
+	abs(net_direction) < 90 degrees{
+		
+	
+	}
+}	
+
+
+	
