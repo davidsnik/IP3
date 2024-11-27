@@ -2,7 +2,7 @@ use std::{str::FromStr, time::Duration};
 
 use super::message::{SerialSenderMessage, SerialReceiverMessage};
 use tokio::{sync::mpsc::{self, Receiver, Sender}, task::{self, JoinHandle}, time::{self, sleep}};
-use crate::{constants::{SERIAL_RECV_INTERVAL, ULTRASONE_REQUEST_INTERVAL, VOLTAGE_REQUEST_INTERVAL}, serial::SerialStatusRequest};
+use crate::{constants::{SERIAL_MANAGER_CHANNEL_SIZE, SERIAL_RECV_INTERVAL, ULTRASONE_REQUEST_INTERVAL, VOLTAGE_REQUEST_INTERVAL}, serial::SerialStatusRequest};
 
 
 #[derive(Debug, Default)]
@@ -48,8 +48,8 @@ impl SerialPortManager {
             self.stop().await;
         }
 
-        let (serial_receiver_tx, serial_receiver_rx) = mpsc::channel::<SerialReceiverMessage>(10);
-        let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialSenderMessage>(10);
+        let (serial_receiver_tx, serial_receiver_rx) = mpsc::channel::<SerialReceiverMessage>(SERIAL_MANAGER_CHANNEL_SIZE);
+        let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialSenderMessage>(SERIAL_MANAGER_CHANNEL_SIZE);
 
         // closed upon drop
         let mut serialport_connection = loop {

@@ -1,3 +1,7 @@
+pub const SUBSCRIPTION_STREAM_CHANNEL_SIZE: usize = 10;
+pub const INTER_SUBSCRIPTION_CHANNEL_SIZE: usize = 10;
+pub const SERIAL_MANAGER_CHANNEL_SIZE: usize = 10;
+
 pub const ARENA_WIDTH: f64 = 4.6; // meters
 pub const ARENA_HEIGHT: f64 = 4.6; // meters
 

@@ -9,14 +9,14 @@ use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
 use crate::serial::SerialReceiverMessage;
-use crate::constants;
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::IcedMessage;
 use crate::serial::{SerialPortManager, SerialSenderMessage};
 use crate::steering::SteeringMessage;
 
 fn serial_worker() -> impl Stream<Item = IcedMessage> {
-    stream::channel(100, |mut output| async move {
-        let (sender, mut receiver) = mpsc::channel::<SerialSenderMessage>(100);
+    stream::channel(SUBSCRIPTION_STREAM_CHANNEL_SIZE, |mut output| async move {
+        let (sender, mut receiver) = mpsc::channel::<SerialSenderMessage>(INTER_SUBSCRIPTION_CHANNEL_SIZE);
 
         if let Err(errmsg) = output.send(IcedMessage::SerialServiceStarted(sender)).await {
             println!("Failed to send message over output channel in serial worker stream {}", errmsg);
