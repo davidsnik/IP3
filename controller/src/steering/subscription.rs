@@ -9,7 +9,7 @@ use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
-use crate::gui::IcedMessage;
+use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 
 use super::SteeringMessage;
@@ -24,6 +24,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
+        let mut mode = Mode::default();
         /*let mut left_sensor = Vec::new();
         let mut right_sensor = Vec::new();
         let mut new_location = Vec::new();*/
@@ -40,6 +41,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                 SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
                     serial_sender = Some(serial_sender_received);
                 },
+                SteeringMessage::ChangedMode(mode_received) => {
+                    mode = mode_received;
+                }
                 SteeringMessage::ReceivedNewLocation(location) => {
                     // TODO
                     println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)

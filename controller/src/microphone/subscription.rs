@@ -8,7 +8,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
-use crate::gui::IcedMessage;
+use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::serial::SerialSenderMessage;
 use iced::futures::channel::mpsc::Sender;
@@ -25,6 +25,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut localisation_sender: Option<Sender<LocalisationMessage>> = None;
+        let mut mode = Mode::default();
 
         loop {
             let received = receiver.next().await;
@@ -38,6 +39,9 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                 MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender_received) => {
                     localisation_sender = Some(localisation_sender_received);
                 },
+                MicrophoneMessage::ChangedMode(mode_received) => {
+                    mode = mode_received;
+                }
             }
         }
 

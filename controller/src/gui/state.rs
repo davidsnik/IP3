@@ -9,12 +9,16 @@ use crate::steering::SteeringMessage;
 
 use super::arena::Arena;
 use super::message::IcedMessage;
+use super::Mode;
+
 
 use iced::futures::SinkExt;
 use iced::widget::container;
+use iced::widget::column;
+use iced::widget::Column;
 use iced::Event as IcedEvent;
 use iced::Length;
-use iced::{widget::canvas, window, Element, Task};
+use iced::{widget::canvas, widget::button, window, Element, Task};
 use iced::Subscription;
 use iced::futures::channel::mpsc::Sender;
 use iced::keyboard::Event as KeyboardEvent;
@@ -31,6 +35,8 @@ pub struct IcedState {
     pub microphone_sender: Option<Sender<MicrophoneMessage>>,
     pub localisation_sender: Option<Sender<LocalisationMessage>>,
     pub steering_sender: Option<Sender<SteeringMessage>>,
+
+    pub mode: Mode,
 }
 
 impl IcedState {
@@ -53,11 +59,13 @@ impl IcedState {
         Subscription::batch(subscriptions)
     }
 
-    pub fn view(&self) -> Element<'_, IcedMessage> {
-        container(canvas(&self.arena).height(800).width(800))
-        .center_x(Length::Fill)
-        .center_y(Length::Fill)
-        .into()
+    pub fn view(&self) -> Column<IcedMessage> {
+        column![
+            canvas(&self.arena).height(500).width(500),
+            button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
+            button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
+            button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
+        ]
     }
 
     pub fn update(&mut self, message: IcedMessage) -> Task<IcedMessage> {
@@ -66,6 +74,7 @@ impl IcedState {
                 self.serial_sender = Some(serial_sender);
 
                 let mut serial_sender = self.serial_sender.clone().unwrap();
+                let mode = self.mode.clone();
                 
                 let steering_sender = self.steering_sender.clone();
 
@@ -83,7 +92,10 @@ impl IcedState {
                             println!("Failed to spread serial sender to steering subscriber: {}", errmsg);
                         }
                     }
-                    
+
+                    if let Err(errmsg) = serial_sender.send(SerialSenderMessage::ChangedMode(mode.clone())).await {
+                        println!("Failed to change mode of serial subscriber: {}", errmsg);
+                    }
                 });
 
                 Task::none()
@@ -93,6 +105,7 @@ impl IcedState {
                 self.microphone_sender = Some(microphone_sender);
 
                 let mut microphone_sender = self.microphone_sender.clone().unwrap();
+                let mode = self.mode.clone();
                 
                 let localisation_sender = self.localisation_sender.clone();
 
@@ -103,7 +116,10 @@ impl IcedState {
                             println!("Failed to spread localisation sender to microphone subscriber: {}", errmsg);
                         }
                     }
-                    
+
+                    if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ChangedMode(mode.clone())).await {
+                        println!("Failed to change mode of microphone subscriber: {}", errmsg);
+                    }
                 });
 
                 Task::none()
@@ -112,6 +128,7 @@ impl IcedState {
                 self.localisation_sender = Some(localisation_sender);
 
                 let mut localisation_sender = self.localisation_sender.clone().unwrap();
+                let mode = self.mode.clone();
                 
                 let steering_sender = self.steering_sender.clone();
                 
@@ -130,7 +147,11 @@ impl IcedState {
                         if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender.clone())).await {
                             println!("Failed to spread localisation sender to microphone subscriber subscriber: {}", errmsg);
                         }
-                    }                    
+                    }         
+
+                    if let Err(errmsg) = localisation_sender.send(LocalisationMessage::ChangedMode(mode.clone())).await {
+                        println!("Failed to change mode of localisation subscriber: {}", errmsg);
+                    }           
                 });
 
                 Task::none()
@@ -139,6 +160,7 @@ impl IcedState {
                 self.steering_sender = Some(steering_sender);
 
                 let mut steering_sender = self.steering_sender.clone().unwrap();
+                let mode = self.mode.clone();
                 
                 let serial_sender = self.serial_sender.clone();
                 let localisation_sender = self.localisation_sender.clone();
@@ -162,18 +184,61 @@ impl IcedState {
                             println!("Failed to spread steering sender to localisation subscriber: {}", errmsg);
                         }
                     }
-                    
+
+                    if let Err(errmsg) = steering_sender.send(SteeringMessage::ChangedMode(mode.clone())).await {
+                        println!("Failed to change mode of steering subscriber: {}", errmsg);
+                    }                    
                 });
 
                 Task::none()
             },
+            IcedMessage::ChangedMode(mode) => {
+                let serial_sender = self.serial_sender.clone();
+                let microphone_sender = self.microphone_sender.clone();
+                let localisation_sender = self.localisation_sender.clone();
+                let steering_sender = self.steering_sender.clone();
+
+                let _mode_changer_handle = tokio::task::spawn(async move {
+                    if let Some(mut serial_sender) = serial_sender {
+                        if let Err(errmsg) = serial_sender.send(SerialSenderMessage::ChangedMode(mode.clone())).await {
+                            println!("Failed to change mode of serial subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(mut microphone_sender) = microphone_sender {
+                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ChangedMode(mode.clone())).await {
+                            println!("Failed to change mode of microphone subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(mut localisation_sender) = localisation_sender {
+                        if let Err(errmsg) = localisation_sender.send(LocalisationMessage::ChangedMode(mode.clone())).await {
+                            println!("Failed to change mode of localisation subscriber: {}", errmsg);
+                        }
+                    }
+                    if let Some(mut steering_sender) = steering_sender {
+                        if let Err(errmsg) = steering_sender.send(SteeringMessage::ChangedMode(mode.clone())).await {
+                            println!("Failed to change mode of steering subscriber: {}", errmsg);
+                        }
+                    }
+                });
+                
+                Task::none()
+            },
+            IcedMessage::ChallengeDone => {
+                // TODO display popup or something?
+                self.update(IcedMessage::ChangedMode(Mode::Inactive))
+            }
             IcedMessage::IcedEventOccured(iced_event) => {
-                // TODO
                 match iced_event {
                     IcedEvent::Keyboard(keyboard_event) => {
                         if self.serial_sender.is_none() {
                             return Task::none();
                         }
+
+                        match self.mode {
+                            Mode::Manual | Mode::Localisation => {},
+                            _ => {return Task::none();},
+                        }
+                        
                         let mut serial_sender = self.serial_sender.as_ref().unwrap().clone();
                         match keyboard_event {
                             KeyboardEvent::KeyPressed { key, modified_key, physical_key, location, modifiers, text } => {
@@ -213,6 +278,7 @@ impl IcedState {
                 }
                 Task::none()
             },
+
             IcedMessage::Exit => window::get_latest().and_then(window::close),
         }
     }

@@ -11,7 +11,7 @@ use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
-use crate::gui::IcedMessage;
+use crate::gui::{IcedMessage, Mode};
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 use crate::localisation::location::Location;
 use crate::steering::SteeringMessage;
@@ -28,11 +28,17 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut steering_sender: Option<Sender<SteeringMessage>> = None;
+        let mut mode = Mode::default();
 
         loop {
             let received = receiver.next().await;
             if received.is_none() {
                 break;
+            }
+            
+            match mode {
+                Mode::Inactive | Mode::Manual => {continue;},
+                _ => {},
             }
 
             let received = received.unwrap();
@@ -45,6 +51,9 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             match received {
                 LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
                     steering_sender = Some(steering_sender_received);
+                },
+                LocalisationMessage::ChangedMode(mode_received) => {
+                    mode = mode_received;
                 },
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
                     let location = deconvolution_localiser.solve(&microphone_data);

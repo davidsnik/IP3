@@ -10,7 +10,7 @@ use iced::futures::channel::mpsc::Sender;
 
 use crate::serial::SerialReceiverMessage;
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
-use crate::gui::IcedMessage;
+use crate::gui::{IcedMessage, Mode};
 use crate::serial::{SerialPortManager, SerialSenderMessage};
 use crate::steering::SteeringMessage;
 
@@ -24,6 +24,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut steering_sender: Option<Sender<SteeringMessage>> = None;
+        let mut mode = Mode::default();
 
         let mut serial_manager = SerialPortManager::new(constants::SERIAL_PORT_PATH.to_string(), constants::SERIAL_BAUDRATE);
         serial_manager.start().await;
@@ -60,6 +61,19 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
 
                     if let SerialSenderMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) = send_msg {
                         steering_sender = Some(steering_sender_received);
+                        continue;
+                    }
+
+                    if let SerialSenderMessage::ChangedMode(mode_received) = send_msg {
+                        match mode_received {
+                            Mode::Inactive | Mode::Manual => {
+                                // TODO turn off audio beacon
+                            },
+                            _ => {
+                                // TODO turn on audio beacon
+                            }
+                        }
+                        mode = mode_received;
                         continue;
                     }
 

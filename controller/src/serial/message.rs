@@ -4,7 +4,7 @@ use iced::futures::channel::mpsc::Sender;
 
 use byteorder::{BigEndian, WriteBytesExt};
 
-use crate::steering::SteeringMessage;
+use crate::{gui::Mode, steering::SteeringMessage};
 
 #[derive(Debug, Clone)]
 pub enum SerialReceiverMessage {
@@ -65,6 +65,7 @@ pub enum SerialStatusRequest {
 
 pub enum SerialSenderMessage { // See KITT datasheet for more details
     ReceivedSteeringSubscriptionSender(Sender<SteeringMessage>),
+    ChangedMode(Mode),
 
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz
