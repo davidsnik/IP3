@@ -13,6 +13,7 @@ pub const MIC5_POS: (f64, f64, f64) = (0.0, 2.3, 0.8);
 
 pub const ULTRASONE_REQUEST_INTERVAL: u64 = 500; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 500; // ms
+pub const SERIAL_RECV_INTERVAL: u64 = 100;
 
 pub const SPEED_OF_SOUND_THROUGH_AIR: f64 = 343.0; // m/s
 pub const LOCALISER_PADDING_ZEROS: usize = 20000;

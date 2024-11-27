@@ -8,7 +8,7 @@ use crate::steering::SteeringMessage;
 
 #[derive(Debug, Clone)]
 pub enum SerialReceiverMessage {
-    UltrasoneData(u16, u16),
+    UltrasoneData(Option<u16>, Option<u16>),
     VoltageData(f32)
 }
 
@@ -19,6 +19,7 @@ impl FromStr for SerialReceiverMessage { // TODO
     type Err = ParseSerialReceiverMessageError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        println!("received bytes: {:?}", s.as_bytes());
         if s.len() == 0 {
             return Err(ParseSerialReceiverMessageError);
         }

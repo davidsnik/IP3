@@ -50,9 +50,6 @@ impl<Message> canvas::Program<Message> for Arena {
         draw_mic(Point {x: (self.mic4_pos.0/self.arena_width)*bounds.width, y: (self.mic4_pos.1/self.arena_height)*bounds.height}, 4);
         draw_mic(Point {x: (self.mic5_pos.0/self.arena_width)*bounds.width, y: (self.mic5_pos.1/self.arena_height)*bounds.height}, 5);
 
-        
-        println!("{:?}", bounds);
-
         vec![frame.into_geometry()]
     }
 }
