@@ -4,7 +4,7 @@ use iced::futures::channel::mpsc::Sender;
 
 use byteorder::{BigEndian, WriteBytesExt};
 
-use crate::obstacle::ObstacleMessage;
+use crate::steering::SteeringMessage;
 
 #[derive(Debug, Clone)]
 pub enum SerialReceiverMessage {
@@ -36,7 +36,7 @@ pub enum SerialStatusRequest {
 }
 
 pub enum SerialSenderMessage { // See KITT datasheet for more details
-    ReceivedObstacleSubscriptionSender(Sender<ObstacleMessage>),
+    ReceivedSteeringSubscriptionSender(Sender<SteeringMessage>),
 
     EnableAudio(bool), // true (1) enabled. false (0) disabled.
     ChangeBitFreq(u16), // Default value: 5000 Hz

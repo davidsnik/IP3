@@ -1,7 +1,6 @@
 mod gui;
 mod constants;
 mod serial;
-mod obstacle;
 mod microphone;
 mod localisation;
 mod steering;

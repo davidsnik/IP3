@@ -2,7 +2,7 @@ use std::{str::FromStr, time::Duration};
 
 use super::message::{SerialSenderMessage, SerialReceiverMessage};
 use tokio::{sync::mpsc::{self, Receiver, Sender}, task::{self, JoinHandle}, time::{self, sleep}};
-use crate::serial::SerialStatusRequest;
+use crate::{constants::{ULTRASONE_REQUEST_INTERVAL, VOLTAGE_REQUEST_INTERVAL}, serial::SerialStatusRequest};
 
 
 #[derive(Debug, Default)]
@@ -66,8 +66,8 @@ impl SerialPortManager {
 
         let serial_worker_handle = task::spawn(async move {
             let mut recv_interval = time::interval(Duration::from_millis(100));
-            let mut request_ultrasone_interval = time::interval(Duration::from_millis(400));
-            let mut request_voltage_interval = time::interval(Duration::from_millis(2000));
+            let mut request_ultrasone_interval = time::interval(Duration::from_millis(ULTRASONE_REQUEST_INTERVAL));
+            let mut request_voltage_interval = time::interval(Duration::from_millis(VOLTAGE_REQUEST_INTERVAL));
             let mut recv_buff = vec![0; 1000];                
             loop {
                 tokio::select! {

@@ -38,8 +38,15 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     serial_sender = Some(serial_sender_received);
                 },
                 SteeringMessage::ReceivedNewLocation(location) => {
+                    // TODO
                     println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
                 }
+                SteeringMessage::UltrasoneData(left, right) => {
+                    // TODO
+                },
+                SteeringMessage::VoltageData(voltage) => {
+                    // TODO
+                },
             }
         }
 

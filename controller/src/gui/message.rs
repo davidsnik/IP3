@@ -1,6 +1,6 @@
 use iced::futures::channel::mpsc::Sender;
 
-use crate::{localisation::LocalisationMessage, microphone::MicrophoneMessage, obstacle::ObstacleMessage, serial::{SerialReceiverMessage, SerialSenderMessage}, steering::SteeringMessage};
+use crate::{localisation::LocalisationMessage, microphone::MicrophoneMessage, serial::{SerialReceiverMessage, SerialSenderMessage}, steering::SteeringMessage};
 
 
 
@@ -8,7 +8,6 @@ use crate::{localisation::LocalisationMessage, microphone::MicrophoneMessage, ob
 #[derive(Debug, Clone)]
 pub enum IcedMessage {
     SerialServiceStarted(Sender<SerialSenderMessage>),
-    ObstacleServiceStarted(Sender<ObstacleMessage>),
     MicrophoneServiceStarted(Sender<MicrophoneMessage>),
     LocalisationServiceStarted(Sender<LocalisationMessage>),
     SteeringServiceStarted(Sender<SteeringMessage>),

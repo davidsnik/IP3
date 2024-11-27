@@ -8,11 +8,11 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::obstacle::ObstacleMessage;
 use crate::serial::SerialReceiverMessage;
 use crate::constants;
 use crate::gui::IcedMessage;
 use crate::serial::{SerialPortManager, SerialSenderMessage};
+use crate::steering::SteeringMessage;
 
 fn serial_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(100, |mut output| async move {
@@ -23,7 +23,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
 
-        let mut obstacle_sender: Option<Sender<ObstacleMessage>> = None;
+        let mut steering_sender: Option<Sender<SteeringMessage>> = None;
 
         let mut serial_manager = SerialPortManager::new(constants::SERIAL_PORT_PATH.to_string(), constants::SERIAL_BAUDRATE);
         serial_manager.start().await;
@@ -34,18 +34,18 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     if recv_msg.is_none() {
                         serial_manager.start().await;
                         continue;
-                    } else if obstacle_sender.is_none() {
+                    } else if steering_sender.is_none() {
                         continue;
                     }
 
-                    let obstacle_msg = match recv_msg.unwrap() {
-                        SerialReceiverMessage::UltrasoneData(left, right) => ObstacleMessage::UltrasoneData(left, right),
-                        SerialReceiverMessage::VoltageData(voltage) => ObstacleMessage::VoltageData(voltage),
+                    let steering_msg = match recv_msg.unwrap() {
+                        SerialReceiverMessage::UltrasoneData(left, right) => SteeringMessage::UltrasoneData(left, right),
+                        SerialReceiverMessage::VoltageData(voltage) => SteeringMessage::VoltageData(voltage),
                     };
 
-                    if let Err(errmsg) = obstacle_sender.as_mut().unwrap().send(obstacle_msg).await {
-                        println!("Failed to send message to obstacle subscription from serial subscription {}", errmsg);
-                        obstacle_sender = None;
+                    if let Err(errmsg) = steering_sender.as_mut().unwrap().send(steering_msg).await {
+                        println!("Failed to send message to steering subscription from serial subscription {}", errmsg);
+                        steering_sender = None;
                     }
 
                 }
@@ -57,8 +57,8 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
 
                     let send_msg = send_msg.unwrap();
 
-                    if let SerialSenderMessage::ReceivedObstacleSubscriptionSender(obstacle_sender_received) = send_msg {
-                        obstacle_sender = Some(obstacle_sender_received);
+                    if let SerialSenderMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) = send_msg {
+                        steering_sender = Some(steering_sender_received);
                         continue;
                     }
 

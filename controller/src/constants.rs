@@ -11,5 +11,8 @@ pub const MIC3_POS: (f64, f64, f64) = (4.6, 4.6, 0.5);
 pub const MIC4_POS: (f64, f64, f64) = (4.6, 0.0, 0.5);
 pub const MIC5_POS: (f64, f64, f64) = (0.0, 2.3, 0.8);
 
+pub const ULTRASONE_REQUEST_INTERVAL: u64 = 500; // ms
+pub const VOLTAGE_REQUEST_INTERVAL: u64 = 500; // ms
+
 pub const SERIAL_PORT_PATH: &str = "/dev/rfcomm0";
 pub const SERIAL_BAUDRATE: u32 = 115200;
