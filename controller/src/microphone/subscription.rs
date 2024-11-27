@@ -25,7 +25,6 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut localisation_sender: Option<Sender<LocalisationMessage>> = None;
-        let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
 
         loop {
             let received = receiver.next().await;
@@ -39,9 +38,6 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                 MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender_received) => {
                     localisation_sender = Some(localisation_sender_received);
                 },
-                MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
-                    serial_sender = Some(serial_sender_received);
-                }
             }
         }
 

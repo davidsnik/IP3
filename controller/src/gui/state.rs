@@ -68,7 +68,6 @@ impl IcedState {
                 let mut serial_sender = self.serial_sender.clone().unwrap();
                 
                 let steering_sender = self.steering_sender.clone();
-                let microphone_sender = self.microphone_sender.clone();
 
                 let _spreader_handle = tokio::task::spawn(async move {
                     // Spreading already started subscribers to newly started subscriber
@@ -84,11 +83,6 @@ impl IcedState {
                             println!("Failed to spread serial sender to steering subscriber: {}", errmsg);
                         }
                     }
-                    if let Some(mut microphone_sender) = microphone_sender {
-                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender.clone())).await {
-                            println!("Failed to spread serial sender to microphone subscriber: {}", errmsg);
-                        }
-                    }
                     
                 });
 
@@ -100,16 +94,10 @@ impl IcedState {
 
                 let mut microphone_sender = self.microphone_sender.clone().unwrap();
                 
-                let serial_sender = self.serial_sender.clone();
                 let localisation_sender = self.localisation_sender.clone();
 
                 let _spreader_handle = tokio::task::spawn(async move {
                     // Spreading already started subscribers to newly started subscriber
-                    if let Some(serial_sender) = serial_sender {
-                        if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedSerialSubscriptionSender(serial_sender)).await {
-                            println!("Failed to spread serial sender to microphone subscriber: {}", errmsg);
-                        }
-                    }
                     if let Some(localisation_sender) = localisation_sender {
                         if let Err(errmsg) = microphone_sender.send(MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender)).await {
                             println!("Failed to spread localisation sender to microphone subscriber: {}", errmsg);
