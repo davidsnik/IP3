@@ -9,11 +9,7 @@ use rustfft::num_complex::Complex;
 
 use crate::localisation::location::Location;
 use crate::signals_processing::microphone::MicrophonesData;
-use crate::constants::{CAR_HEIGHT, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS};
-
-
-const SPEED_OF_SOUND_THROUGH_AIR: f64 = 343.0;
-const ZEROS: usize = 20000;
+use crate::constants::{CAR_HEIGHT, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, LOCALISER_PADDING_ZEROS, SPEED_OF_SOUND_THROUGH_AIR};
 
 // maybe add the previous location as a parameter in the future?
 pub trait Localiser {
@@ -89,13 +85,13 @@ impl Localiser for DeconvolutionLocaliser {
 
         // let mut index = 0;
         
-        let output_length = self.reference_mic_data.data[0].len() + ZEROS;
+        let output_length = self.reference_mic_data.data[0].len() + LOCALISER_PADDING_ZEROS;
 
         let mut fft_planner = FftPlanner::new();
         let fft = fft_planner.plan_fft_forward(output_length);
         let ifft = fft_planner.plan_fft_inverse(output_length);
 
-        let zeros: Vec<f64> = vec![0.0; ZEROS];
+        let zeros: Vec<f64> = vec![0.0; LOCALISER_PADDING_ZEROS];
 
         let mut fft_reference_signal = self.reference_mic_data.data[0].iter()
             .chain(&zeros)
