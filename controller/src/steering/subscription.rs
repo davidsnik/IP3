@@ -24,6 +24,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
+        let mut left_sensor = Vec::new();
+        let mut right_sensor = Vec::new();
+        let mut new_location = Vec::new();
 
         loop {
             let received = receiver.next().await;
@@ -42,7 +45,31 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
                 }
                 SteeringMessage::UltrasoneData(left, right) => {
-                    // TODO
+                    left_sensor.insert(left);
+                    if left_sensor > BUFFER_SIZE {
+                        left_sensor.pop();
+                    }
+
+                    right_sensor.insert(right);
+                    if right_sensor > BUFFER_SIZE {
+                        right_sensor.pop();
+                    }
+                    
+                    left_sensor.sort();
+                    right_sensor.sort();
+
+                    let mut left_median = 0.0;
+                    let mut right_median = 0.0;
+
+                    if BUFFER_SIZE % 2 == 0 {
+                        left_median = Some((left_sensor[BUFFER_SIZE / 2 - 1] as f64 + left_sensor[BUFFER_SIZE / 2 - 1] as f64) / 2.0);
+                        right_median = Some((right_sensor[BUFFER_SIZE / 2 - 1] as f64 + right_sensor[BUFFER_SIZE / 2 - 1] as f64) / 2.0);
+                    } else {
+                        left_median = Some(left_sensor[BUFFER_SIZE / 2] as f64);
+                        right_median = Some(right_sensor[BUFFER_SIZE / 2] as f64);
+                    }
+
+                    let mut sensor_data = Vec::new(left_median, right_median);
                 },
                 SteeringMessage::VoltageData(voltage) => {
                     // TODO
