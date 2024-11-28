@@ -206,6 +206,7 @@ impl IcedState {
                 let microphone_sender = self.microphone_sender.clone();
                 let localisation_sender = self.localisation_sender.clone();
                 let steering_sender = self.steering_sender.clone();
+                let mode_clone = mode.clone();
 
                 let _mode_changer_handle = tokio::task::spawn(async move {
                     if let Some(mut serial_sender) = serial_sender {
@@ -229,6 +230,8 @@ impl IcedState {
                         }
                     }
                 });
+
+                self.arena.set_mode(mode_clone);
                 
                 Task::none()
             },
@@ -236,6 +239,10 @@ impl IcedState {
                 // TODO display popup or something?
                 self.update(IcedMessage::ChangedMode(Mode::Inactive))
             }
+            IcedMessage::UpdatedLocaliserLocation(localiser_location) => {
+                self.arena.localiser_location = Some(localiser_location);
+                Task::none()
+            },
             IcedMessage::IcedEventOccured(iced_event) => {
                 match iced_event {
                     IcedEvent::Keyboard(keyboard_event) => {

@@ -1,6 +1,6 @@
 use iced::futures::channel::mpsc::Sender;
 
-use crate::{localisation::LocalisationMessage, microphone::MicrophoneMessage, serial::{SerialReceiverMessage, SerialSenderMessage}, steering::SteeringMessage};
+use crate::{localisation::{location::Location, LocalisationMessage}, microphone::MicrophoneMessage, serial::{SerialReceiverMessage, SerialSenderMessage}, steering::SteeringMessage};
 
 use super::Mode;
 
@@ -16,6 +16,8 @@ pub enum IcedMessage {
 
     ChangedMode(Mode),
     ChallengeDone,
+
+    UpdatedLocaliserLocation(Location),
 
     IcedEventOccured(iced::Event),
 
