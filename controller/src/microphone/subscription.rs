@@ -27,6 +27,14 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let mut localisation_sender: Option<Sender<LocalisationMessage>> = None;
         let mut mode = Mode::default();
 
+        /*let pa_handle = portaudio::PortAudio::new();
+        if pa_handle.is_err() {
+            println!("Failed to create portaudio handle: {}", pa_handle.unwrap_err());
+            return;
+        }
+        let pa_handle = pa_handle.unwrap();
+        pa_handle.*/
+
         loop {
             let received = receiver.next().await;
             if received.is_none() {

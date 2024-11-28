@@ -22,6 +22,16 @@ use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 
 #[tokio::main]
 async fn main() {
+    // lists devices used for determining correct device index for microphones
+    /*
+    let pa_handle = portaudio::PortAudio::new().unwrap();
+    for i in 0..pa_handle.device_count().unwrap() {
+        let device_info = pa_handle.device_info(portaudio::DeviceIndex(i)).unwrap();
+        println!("index: {}, name: {}", i, device_info.name);
+    }
+    */
+
+    
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)
     .exit_on_close_request(true)
