@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use crate::localisation::localisation_subscriber;
 use crate::localisation::LocalisationMessage;
 use crate::microphone::microphone_subscriber;
@@ -11,10 +13,11 @@ use super::arena::Arena;
 use super::message::IcedMessage;
 use super::Mode;
 
-
+use iced::widget::text_input;
 use iced::futures::SinkExt;
 use iced::widget::container;
 use iced::widget::column;
+use iced::widget::row;
 use iced::widget::Column;
 use iced::Event as IcedEvent;
 use iced::Length;
@@ -37,6 +40,8 @@ pub struct IcedState {
     pub steering_sender: Option<Sender<SteeringMessage>>,
 
     pub mode: Mode,
+
+    pub challenge_a_fields: (f64, f64),
 }
 
 impl IcedState {
@@ -65,6 +70,10 @@ impl IcedState {
             button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
             button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
+            row![
+                // TODO provide input fields
+                button("Set mode challenge A").on_press(IcedMessage::ChangedMode(Mode::ChallengeA { target_coords: self.challenge_a_fields })),
+            ],
         ]
     }
 
