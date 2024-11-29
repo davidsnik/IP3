@@ -20,6 +20,7 @@ use super::MicrophoneMessage;
 
 fn microphone_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(SUBSCRIPTION_STREAM_CHANNEL_SIZE, |mut output| async move {
+        println!("Microphone worker starting...");
         let (sender, mut receiver) = mpsc::channel::<MicrophoneMessage>(INTER_SUBSCRIPTION_CHANNEL_SIZE);
 
         if let Err(errmsg) = output.send(IcedMessage::MicrophoneServiceStarted(sender)).await {
@@ -34,6 +35,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let pa_handle = PortAudio::new();
         if pa_handle.is_err() {
             println!("Failed to create portaudio handle: {}", pa_handle.unwrap_err());
+            println!("Microphone worker exiting...");
             return;
         }
         let pa_handle = pa_handle.unwrap();
@@ -65,11 +67,13 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let stream = pa_handle.open_non_blocking_stream(stream_settings, stream_callback);
         if let Err(errmsg) = stream {
             println!("Failed to open portaudio stream: {errmsg}");
+            println!("Microphone worker exiting...");
             return;
         }
         let mut stream = stream.unwrap();
         if let Err(errmsg) = stream.start() {
             println!("Failed to start stream: {errmsg}");
+            println!("Microphone worker exiting...");
             return;
         }
 
@@ -126,6 +130,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
 
         if let Err(errmsg) = stream.close() {
             println!("Failed to close portaudio stream: {}", errmsg);
+            println!("Microphone worker exiting...");
             return;
         }
         println!("Microphone worker exiting...");

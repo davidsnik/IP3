@@ -16,10 +16,12 @@ use super::SteeringMessage;
 
 fn steering_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(SUBSCRIPTION_STREAM_CHANNEL_SIZE, |mut output| async move {
+        println!("Steering worker starting...");
         let (sender, mut receiver) = mpsc::channel::<SteeringMessage>(INTER_SUBSCRIPTION_CHANNEL_SIZE);
 
         if let Err(errmsg) = output.send(IcedMessage::SteeringServiceStarted(sender)).await {
             println!("Failed to send message over output channel in steering worker stream {}", errmsg);
+            println!("Steering worker exiting...");
             return;
         }
 

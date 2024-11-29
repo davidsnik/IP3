@@ -17,6 +17,11 @@ pub struct SerialPortManager {
     serial_sender_tx: Option<Sender<SerialSenderMessage>>,
 }
 
+pub enum SendError {
+    ChannelError(mpsc::error::SendError<SerialSenderMessage>),
+    SerialError(serialport::Error)
+}
+
 impl SerialPortManager {
     pub fn new(serialport_path: String, serialport_baudrate: u32) -> Self {
         SerialPortManager {
@@ -29,21 +34,29 @@ impl SerialPortManager {
 
     pub async fn recv(&mut self) -> Option<SerialReceiverMessage> {
         if !self.is_started {
-            self.start().await;
+            if let Err(errmsg) = self.start().await {
+                println!("Failed to start serial manager for recv: {}", errmsg);
+                return None;
+            }
         }
 
         self.serial_receiver_rx.as_mut().unwrap().recv().await
     }
 
-    pub async fn send(&mut self, message: SerialSenderMessage) -> Result<(), mpsc::error::SendError<SerialSenderMessage>> {
+    pub async fn send(&mut self, message: SerialSenderMessage) -> Result<(), SendError> {
         if !self.is_started {
-            self.start().await;
+            if let Err(err) = self.start().await {
+                return Err(SendError::SerialError(err));
+            }
         }
 
-        self.serial_sender_tx.as_ref().unwrap().send(message).await
+        match self.serial_sender_tx.as_ref().unwrap().send(message).await {
+            Ok(_) => Ok(()),
+            Err(err) => Err(SendError::ChannelError(err)),
+        }
     }
 
-    pub async fn start(&mut self) {
+    pub async fn start(&mut self) -> serialport::Result<()> {
         if self.is_started {
             self.stop().await;
         }
@@ -52,15 +65,7 @@ impl SerialPortManager {
         let (serial_sender_tx, mut serial_sender_rx) = mpsc::channel::<SerialSenderMessage>(SERIAL_MANAGER_CHANNEL_SIZE);
 
         // closed upon drop
-        let mut serialport_connection = loop {
-            let conn = serialport::new(self.serialport_path.clone(), self.serialport_baudrate).open();
-            if conn.is_ok() {
-                break conn.unwrap();
-            } else {
-                println!("Error making serialport connection: {}, reattempting in 3 seconds...", conn.unwrap_err());
-                sleep(Duration::from_secs(3)).await;
-            }
-        };
+        let mut serialport_connection = serialport::new(self.serialport_path.clone(), self.serialport_baudrate).open()?;
 
         sleep(Duration::from_secs(1)).await;
 
@@ -127,6 +132,8 @@ impl SerialPortManager {
         self.serial_receiver_rx = Some(serial_receiver_rx);
         self.serial_sender_tx = Some(serial_sender_tx);
         self.is_started = true;
+
+        Ok(())
     }
 
     pub async fn stop(&mut self) {

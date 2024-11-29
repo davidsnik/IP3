@@ -5,7 +5,6 @@ mod microphone;
 mod localisation;
 mod steering;
 mod util;
-mod signals_processing;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -20,8 +19,8 @@ use constants::MIC5_POS;
 use gui::IcedState;
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 
-#[tokio::main]
-async fn main() {
+
+fn main() {
     // lists devices used for determining correct device index for microphones
     /*
     let pa_handle = portaudio::PortAudio::new().unwrap();
@@ -30,7 +29,6 @@ async fn main() {
         println!("index: {}, name: {}", i, device_info.name);
     }
     */
-
     
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)

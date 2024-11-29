@@ -8,6 +8,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
+use crate::serial::manager::SendError;
 use crate::serial::SerialReceiverMessage;
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
@@ -16,10 +17,12 @@ use crate::steering::SteeringMessage;
 
 fn serial_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(SUBSCRIPTION_STREAM_CHANNEL_SIZE, |mut output| async move {
+        println!("Serial worker starting...");
         let (sender, mut receiver) = mpsc::channel::<SerialSenderMessage>(INTER_SUBSCRIPTION_CHANNEL_SIZE);
 
         if let Err(errmsg) = output.send(IcedMessage::SerialServiceStarted(sender)).await {
             println!("Failed to send message over output channel in serial worker stream {}", errmsg);
+            println!("Serial worker exiting...");
             return;
         }
 
@@ -27,15 +30,22 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
         let mut mode = Mode::default();
 
         let mut serial_manager = SerialPortManager::new(constants::SERIAL_PORT_PATH.to_string(), constants::SERIAL_BAUDRATE);
-        serial_manager.start().await;
+        if let Err(errmsg) = serial_manager.start().await {
+            println!("Failed to start serial manager: {}", errmsg);
+            println!("Serial worker exiting...");
+            return;
+        }
 
         loop {
             tokio::select! {
                 recv_msg = serial_manager.recv() => {
                     if recv_msg.is_none() {
-                        serial_manager.start().await;
+                        break;
+                    } 
+                    if steering_sender.is_none() {
                         continue;
-                    } else if steering_sender.is_none() {
+                    }
+                    if let Mode::Inactive = mode {
                         continue;
                     }
 
@@ -77,9 +87,16 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                         continue;
                     }
 
-                    if let Err(errmsg) = serial_manager.send(send_msg).await {
-                        println!("Error occured while attempting to send serial message: {}", errmsg);
-                        serial_manager.start().await;
+                    if let Mode::Inactive = mode {
+                        continue;
+                    }
+
+                    if let Err(err) = serial_manager.send(send_msg).await {
+                        match err {
+                            SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                            SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                        }
+                        break;
                     }
                 }
             }

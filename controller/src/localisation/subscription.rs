@@ -15,15 +15,17 @@ use crate::gui::{IcedMessage, Mode};
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 use crate::localisation::location::Location;
 use crate::steering::SteeringMessage;
-use crate::util::samples_from_wav_file;
+use crate::util::wav::samples_from_wav_file;
 use super::LocalisationMessage;
 
 fn localisation_worker() -> impl Stream<Item = IcedMessage> {
     stream::channel(SUBSCRIPTION_STREAM_CHANNEL_SIZE, |mut output| async move {
+        println!("Localisation worker starting...");
         let (sender, mut receiver) = mpsc::channel::<LocalisationMessage>(INTER_SUBSCRIPTION_CHANNEL_SIZE);
 
         if let Err(errmsg) = output.send(IcedMessage::LocalisationServiceStarted(sender)).await {
             println!("Failed to send message over output channel in localisation worker stream {}", errmsg);
+            println!("Localisation worker exiting...");
             return;
         }
 
