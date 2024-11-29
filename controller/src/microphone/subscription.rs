@@ -8,9 +8,11 @@ use portaudio::{DeviceIndex, InputStreamCallbackArgs, InputStreamSettings, PortA
 use tokio::{task};
 use iced_futures::futures::StreamExt;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_INDEX, MICROPHONE_FRAMES_PER_BUFFER, MICROPHONE_SAMPLE_FREQ, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_INDEX, MICROPHONE_FRAMES_PER_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
+use crate::microphone::MicrophonesData;
 use crate::serial::SerialSenderMessage;
 use iced::futures::channel::mpsc::Sender;
 
@@ -28,6 +30,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let mut localisation_sender: Option<Sender<LocalisationMessage>> = None;
         let mut mode = Mode::default();
 
+        let (pa_stream_tx, mut pa_stream_rx) = tokio::sync::mpsc::channel::<MicrophonesData>(PA_STREAM_CHANNEL_SIZE);
         let pa_handle = PortAudio::new();
         if pa_handle.is_err() {
             println!("Failed to create portaudio handle: {}", pa_handle.unwrap_err());
@@ -37,8 +40,23 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         let stream_parameters = StreamParameters::<i16>::new(DeviceIndex(MICROPHONE_DEVICE_INDEX), MICROPHONE_CHANNEL_COUNT, true, 0.0);
         let stream_settings = InputStreamSettings::new(stream_parameters, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FRAMES_PER_BUFFER);
         let stream_callback = move |InputStreamCallbackArgs { buffer, frames, flags, time }| {
-            // TODO first implement deinterleaving
+            if (frames as u32) != MICROPHONE_FRAMES_PER_BUFFER {
+                println!("Received unexpected number of frames in audio stream buffer.");
+                return portaudio::Continue;
+            }
 
+            let mut deinterleaved_buffers = vec![vec![0.0 as f64; (MICROPHONE_FRAMES_PER_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize]; MICROPHONE_CHANNEL_COUNT as usize];
+            for (i, frame) in buffer.iter().enumerate() {
+                let mic = i % (MICROPHONE_CHANNEL_COUNT as usize);
+                let deinterleaved_i = i / (MICROPHONE_CHANNEL_COUNT as usize);
+                deinterleaved_buffers[mic][deinterleaved_i] = f64::from(*frame);
+            }
+
+            let microphone_data = MicrophonesData::new(deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
+            if let Err(errmsg) = pa_stream_tx.blocking_send(microphone_data) {
+                println!("Failed to send message over pa mpsc channel: {}", errmsg);
+                return portaudio::Complete;
+            }
 
             portaudio::Continue
         };
@@ -54,19 +72,52 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         }
 
         loop {
-            let received = receiver.next().await;
-            if received.is_none() {
+            let stream_state = stream.is_active();
+            if let Err(errmsg) = stream_state {
+                println!("Failed to obtain pa stream state: {}", errmsg);
                 break;
             }
+            if !stream_state.unwrap() {
+                println!("Pa stream was stopped");
+                break;
+            }
+            tokio::select! {
+                received = receiver.next() => {
+                    if received.is_none() {
+                        break;
+                    }
+        
+                    let received = received.unwrap();
+        
+                    match received {
+                        MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender_received) => {
+                            localisation_sender = Some(localisation_sender_received);
+                        },
+                        MicrophoneMessage::ChangedMode(mode_received) => {
+                            mode = mode_received;
+                        }
+                    }
+                }
+                received = pa_stream_rx.recv() =>{
+                    if received.is_none() {
+                        break;
+                    }
+        
+                    let received = received.unwrap();
 
-            let received = received.unwrap();
+                    match mode {
+                        Mode::Inactive | Mode::Manual => {continue},
+                        _ => {},
+                    }
 
-            match received {
-                MicrophoneMessage::ReceivedLocalisationSubscriptionSender(localisation_sender_received) => {
-                    localisation_sender = Some(localisation_sender_received);
-                },
-                MicrophoneMessage::ChangedMode(mode_received) => {
-                    mode = mode_received;
+                    if localisation_sender.is_none() {
+                        continue;
+                    }
+
+                    if let Err(errmsg) = localisation_sender.as_mut().unwrap().send(LocalisationMessage::ReceivedMicrophoneData(received)).await {
+                        println!("Failed to send message to localisation subscriber from microphone subscriber: {}", errmsg);
+                        localisation_sender = None;
+                    }
                 }
             }
         }

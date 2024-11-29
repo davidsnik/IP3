@@ -1,6 +1,7 @@
 pub const SUBSCRIPTION_STREAM_CHANNEL_SIZE: usize = 10;
 pub const INTER_SUBSCRIPTION_CHANNEL_SIZE: usize = 10;
 pub const SERIAL_MANAGER_CHANNEL_SIZE: usize = 10;
+pub const PA_STREAM_CHANNEL_SIZE: usize = 10;
 
 pub const ARENA_WIDTH: f64 = 4.6; // meters
 pub const ARENA_HEIGHT: f64 = 4.6; // meters
@@ -29,7 +30,7 @@ pub const MICROPHONE_DEVICE_INDEX: u32 = 1; // TODO maybe make it so that this i
 pub const MICROPHONE_CHANNEL_COUNT: i32 = 5;
 pub const MICROPHONE_SAMPLE_FREQ: f64 = 44100.0; // Hz (should be same as reference audio?)
 pub const MICROPHONE_BUFFER_PERIOD: f64 = 100.0; // ms
-pub const MICROPHONE_FRAMES_PER_BUFFER: u32 = (MICROPHONE_SAMPLE_FREQ*MICROPHONE_BUFFER_PERIOD*(MICROPHONE_CHANNEL_COUNT as f64)) as u32;
+pub const MICROPHONE_FRAMES_PER_BUFFER: u32 = (MICROPHONE_SAMPLE_FREQ*(MICROPHONE_BUFFER_PERIOD*10e-3)*(MICROPHONE_CHANNEL_COUNT as f64)) as u32;
 
 
 // TODO make constants for beacon settings
