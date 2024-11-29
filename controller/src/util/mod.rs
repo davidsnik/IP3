@@ -4,8 +4,7 @@ use std::path::Path;
 use hound::WavReader;
 use plotters::prelude::*;
 
-use crate::signals_processing::microphone::MicrophonesData;
-use crate::constants::{MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS};
+use crate::{constants::{MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS}, microphone::MicrophonesData};
 
 
 pub fn samples_from_wav_file(file: &Path) -> Result<MicrophonesData, Box<dyn Error>> {
