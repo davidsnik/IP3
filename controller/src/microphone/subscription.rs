@@ -52,6 +52,8 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                 deinterleaved_buffers[mic][deinterleaved_i] = f64::from(*frame);
             }
 
+            // TODO filter the deinterleived buffers
+
             let microphone_data = MicrophonesData::new(deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
             if let Err(errmsg) = pa_stream_tx.blocking_send(microphone_data) {
                 println!("Failed to send message over pa mpsc channel: {}", errmsg);
