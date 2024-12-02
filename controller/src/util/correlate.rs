@@ -32,30 +32,6 @@ pub fn cross_correlate_signals(signal_one: &[f64], signal_two: &[f64]) -> Vec<f6
     fft.process(&mut fft_input_signal_1);
     fft.process(&mut fft_input_signal_2);
     
-   //  
-   //  let sample_frequency = 44100;
-   //  let start_n = (output_length as f64 * (5000.0 / sample_frequency as f64)) as usize;
-   //  let end_n = (output_length as f64 * (10000.0 / sample_frequency as f64)) as usize;
-   //  
-   //  println!("start: {}; end: {}", start_n, end_n);
-   //  
-   //  fft_input_signal_1.iter_mut()
-   //      .enumerate()
-   //      .for_each(|(index, value)| {
-   //          if index < start_n || index > end_n {
-   //              value.im = 0.0;
-   //              value.re = 0.0;
-   //          }
-   // });
-   // 
-   //  fft_input_signal_2.iter_mut()
-   //      .enumerate()
-   //      .for_each(|(index, value)| {
-   //          if index < start_n || index > end_n {
-   //              value.im = 0.0;
-   //              value.re = 0.0;
-   //          }
-   //  });
 
     let mut frequency_domain_product: Vec<Complex<f64>> = vec![];
 

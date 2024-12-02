@@ -4,6 +4,7 @@
 pub enum Mode {
     Inactive,
     Manual,
+    WallTest,
     Localisation,
     ChallengeA {
         target_coords: (f64, f64)

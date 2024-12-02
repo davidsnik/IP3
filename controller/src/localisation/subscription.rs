@@ -39,7 +39,7 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             }
             
             match mode {
-                Mode::Inactive | Mode::Manual => {continue;},
+                Mode::Inactive | Mode::Manual | Mode::WallTest => {continue;},
                 _ => {},
             }
 

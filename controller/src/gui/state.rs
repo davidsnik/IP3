@@ -69,6 +69,7 @@ impl IcedState {
             canvas(&self.arena).height(500).width(500),
             button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
             button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
+            button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
             row![
                 // TODO provide input fields
