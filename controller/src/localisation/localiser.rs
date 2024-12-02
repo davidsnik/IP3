@@ -17,7 +17,7 @@ pub trait Localiser {
 }
 
 pub struct DeconvolutionLocaliser {
-    reference_mic_data: MicrophonesData, // this is going to be the conj. FFT variant in the future // TODO
+    reference_mic_data: MicrophonesData,
     previous_location: Location,
     precomputed_least_squares_result: OMatrix<f64, U3, U4>,
     a_matrix: OMatrix<f64, U4, U3>,
@@ -100,8 +100,7 @@ impl Localiser for DeconvolutionLocaliser {
 
         fft.process(&mut fft_reference_signal);
 
-
-        let mut channel_estimates_argmaxes = vec![];
+        let mut channel_estimates_argmaxes = Vec::with_capacity(microphones_data.data.len());
 
         data.iter().for_each(|signal|{
             
@@ -112,7 +111,7 @@ impl Localiser for DeconvolutionLocaliser {
 
             fft.process(&mut fft_input_signal);
 
-            let mut frequency_domain_division_result: Vec<Complex<f64>> = vec![];
+            let mut frequency_domain_division_result: Vec<Complex<f64>> = Vec::with_capacity(output_length);
             
             for i in 0..output_length{
                 
