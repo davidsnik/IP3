@@ -103,7 +103,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                         SerialSenderMessage::ChangeCarrierFreq(_) |
                         SerialSenderMessage::ChangeMotorPWM(_) |
                         SerialSenderMessage::ChangeRepetitionCounter(_) |
-                        SerialSenderMessage::GetStatus(_) => {vec![send_msg]},
+                        SerialSenderMessage::GetStatus(_) => {if let Mode::Inactive = mode {vec![]} else {vec![send_msg]}},
                     };
 
                     for msg in msg_buf {
