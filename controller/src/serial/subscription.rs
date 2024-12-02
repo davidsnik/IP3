@@ -72,7 +72,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                             vec![]
                         },
                         SerialSenderMessage::ChangedMode(mode_received) => {
-                            let buf = match mode_received {
+                            let msg_buf = match mode_received {
                                 Mode::Inactive | Mode::Manual | Mode::WallTest => {
                                     vec![
                                         SerialSenderMessage::ChangeDirectionPWM(150),
@@ -82,6 +82,8 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                                 },
                                 Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
                                     vec![
+                                        SerialSenderMessage::ChangeDirectionPWM(150),
+                                        SerialSenderMessage::ChangeMotorPWM(150),
                                         SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ),
                                         SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
                                         SerialSenderMessage::ChangeCarrierFreq(BEACON_CARRIER_FREQ),
@@ -91,7 +93,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                                 },
                             };
                             mode = mode_received;
-                            buf
+                            msg_buf
                         },
 
                         SerialSenderMessage::EnableAudio(_) | 

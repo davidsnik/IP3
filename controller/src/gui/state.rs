@@ -253,7 +253,7 @@ impl IcedState {
 
                         match self.mode {
                             Mode::Manual | Mode::Localisation => {},
-                            _ => {return Task::none();},
+                            Mode::Inactive | Mode::WallTest | Mode::ChallengeA { target_coords: (_, _) } => {return Task::none();},
                         }
                         
                         let mut serial_sender = self.serial_sender.as_ref().unwrap().clone();
