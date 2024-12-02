@@ -9,7 +9,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_INDEX, MICROPHONE_FRAMES_PER_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::microphone::MicrophonesData;
@@ -39,19 +39,43 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
         let pa_handle = pa_handle.unwrap();
-        let stream_parameters = StreamParameters::<i16>::new(DeviceIndex(MICROPHONE_DEVICE_INDEX), MICROPHONE_CHANNEL_COUNT, true, 0.0);
-        let stream_settings = InputStreamSettings::new(stream_parameters, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FRAMES_PER_BUFFER);
+
+        let device_count = pa_handle.device_count();
+        if let Err(errmsg) = device_count {
+            println!("Failed to obtain microphone device count: {}", errmsg);
+            println!("Microphone worker exiting...");
+            return;
+        }
+        let device_count = device_count.unwrap();
+        
+        let mut device_index = None;
+        for i in (0..device_count).map(|i| DeviceIndex(i)) {
+            let device_info = pa_handle.device_info(i).unwrap();
+            if device_info.name.starts_with(MICROPHONE_DEVICE_NAME_PREFIX) {
+                device_index = Some(i);
+            }
+        }
+        if device_index.is_none() {
+            println!("Failed to obtain microphone device index");
+            println!("Microphone worker exiting...");
+            return;
+        }
+        let device_index = device_index.unwrap();
+
+        let stream_parameters = StreamParameters::<i16>::new(device_index, MICROPHONE_CHANNEL_COUNT, true, 0.0);
+        let stream_settings = InputStreamSettings::new(stream_parameters, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER);
         let stream_callback = move |InputStreamCallbackArgs { buffer, frames, flags, time }| {
-            if (frames as u32) != MICROPHONE_FRAMES_PER_BUFFER {
+            if (frames as u32) != MICROPHONE_FRAMES_PER_CHANNEL_BUFFER {
                 println!("Received unexpected number of frames in audio stream buffer.");
                 return portaudio::Continue;
             }
 
-            let mut deinterleaved_buffers = vec![vec![0.0 as f64; (MICROPHONE_FRAMES_PER_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize]; MICROPHONE_CHANNEL_COUNT as usize];
-            for (i, frame) in buffer.iter().enumerate() {
-                let mic = i % (MICROPHONE_CHANNEL_COUNT as usize);
-                let deinterleaved_i = i / (MICROPHONE_CHANNEL_COUNT as usize);
-                deinterleaved_buffers[mic][deinterleaved_i] = f64::from(*frame);
+            println!("{}", buffer.len());
+
+            let mut deinterleaved_buffers: Vec<Vec<f64>>= vec![Vec::with_capacity((MICROPHONE_FRAMES_PER_CHANNEL_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize); (MICROPHONE_CHANNEL_COUNT as usize)];
+            for (index, sample) in buffer.iter().enumerate() {
+                let value = f64::from(*sample);
+                deinterleaved_buffers[index % (MICROPHONE_CHANNEL_COUNT as usize)].push(value as f64);
             }
 
             // TODO filter the deinterleived buffers
@@ -119,6 +143,8 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                     if localisation_sender.is_none() {
                         continue;
                     }
+
+                    println!("{:?}", received);
 
                     if let Err(errmsg) = localisation_sender.as_mut().unwrap().send(LocalisationMessage::ReceivedMicrophoneData(received)).await {
                         println!("Failed to send message to localisation subscriber from microphone subscriber: {}", errmsg);
