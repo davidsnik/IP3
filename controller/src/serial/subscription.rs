@@ -106,10 +106,6 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                         SerialSenderMessage::GetStatus(_) => {vec![send_msg]},
                     };
 
-                    if let Mode::Inactive = mode {
-                        continue;
-                    }
-
                     for msg in msg_buf {
                         if let Err(err) = serial_manager.send(msg).await {
                             match err {
