@@ -10,7 +10,7 @@ use iced::futures::channel::mpsc::Sender;
 
 use crate::serial::manager::SendError;
 use crate::serial::SerialReceiverMessage;
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, BEACON_AUDIO_CODE, BEACON_BIT_FREQ, BEACON_CARRIER_FREQ, BEACON_REPETITION_COUNTER, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::{SerialPortManager, SerialSenderMessage};
 use crate::steering::SteeringMessage;
@@ -77,10 +77,30 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     if let SerialSenderMessage::ChangedMode(mode_received) = send_msg {
                         match mode_received {
                             Mode::Inactive | Mode::Manual => {
-                                // TODO turn off audio beacon
+                                if let Err(err) = serial_manager.send(SerialSenderMessage::EnableAudio(false)).await {
+                                    match err {
+                                        SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                                        SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                                    }
+                                    break;
+                                }
                             },
                             _ => {
-                                // TODO turn on audio beacon
+                                for msg in vec![
+                                    SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ),
+                                    SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
+                                    SerialSenderMessage::ChangeCarrierFreq(BEACON_CARRIER_FREQ),
+                                    SerialSenderMessage::ChangeRepetitionCounter(BEACON_REPETITION_COUNTER),
+                                    SerialSenderMessage::EnableAudio(true)
+                                ] {
+                                    if let Err(err) = serial_manager.send(msg).await {
+                                        match err {
+                                            SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                                            SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                                        }
+                                        break;
+                                    }
+                                }
                             }
                         }
                         mode = mode_received;

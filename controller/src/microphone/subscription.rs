@@ -9,11 +9,12 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::microphone::MicrophonesData;
 use crate::serial::SerialSenderMessage;
+use crate::util::filter::filter_around_freq_in_place;
 use iced::futures::channel::mpsc::Sender;
 
 use super::MicrophoneMessage;
@@ -72,15 +73,15 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
 
             println!("{}", buffer.len());
 
-            let mut deinterleaved_buffers: Vec<Vec<f64>>= vec![Vec::with_capacity((MICROPHONE_FRAMES_PER_CHANNEL_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize); (MICROPHONE_CHANNEL_COUNT as usize)];
+            let mut deinterleaved_buffers: Vec<Vec<f64>>= vec![Vec::with_capacity((MICROPHONE_FRAMES_PER_CHANNEL_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize); MICROPHONE_CHANNEL_COUNT as usize];
             for (index, sample) in buffer.iter().enumerate() {
                 let value = f64::from(*sample);
                 deinterleaved_buffers[index % (MICROPHONE_CHANNEL_COUNT as usize)].push(value as f64);
             }
 
-            // TODO filter the deinterleived buffers
+            let filtered_deinterleaved_buffers = deinterleaved_buffers.into_iter().map(|mut sig| filter_around_freq_in_place(sig, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH)).collect();
 
-            let microphone_data = MicrophonesData::new(deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
+            let microphone_data = MicrophonesData::new(filtered_deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
             if let Err(errmsg) = pa_stream_tx.blocking_send(microphone_data) {
                 println!("Failed to send message over pa mpsc channel: {}", errmsg);
                 return portaudio::Complete;
