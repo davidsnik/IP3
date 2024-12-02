@@ -27,9 +27,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
 
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
         let mut mode = Mode::default();
-        /*let mut left_sensor = Vec::new();
+        let mut left_sensor = Vec::new();
         let mut right_sensor = Vec::new();
-        let mut new_location = Vec::new();*/
 
         loop {
             let received = receiver.next().await;
@@ -76,11 +75,39 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     }
 
                     let mut sensor_data = Vec::new(left_median, right_median);*/
-                SteeringMessage::UltrasoneDataLeft(dist) => {
-                    // TODO
+                SteeringMessage::UltrasoneDataLeft(dist) => {   
+                    left_sensor.insert(0, dist);
+                    if left_sensor > BUFFER_SIZE {
+                        left_sensor.pop();
+                    }
+
+                    left_sensor.sort();
+                    let mut left_median = 0.0;
+
+                    if BUFFER_SIZE % 2 == 0 {
+                        left_median = Some((left_sensor[BUFFER_SIZE / 2 - 1] as f64 + left_sensor[BUFFER_SIZE / 2 - 1] as f64) / 2.0);
+                    }
+                    else {
+                        left_median = Some(left_sensor[BUFFER_SIZE / 2] as f64);
+                    }
+
+
                 },
                 SteeringMessage::UltrasoneDataRight(dist) => {
-                    // TODO
+                    right_sensor.insert(0, dist);
+                    if right_sensor > BUFFER_SIZE {
+                        right_sensor.pop();
+                    }
+
+                    right_sensor.sort();
+                    let mut left_median = 0.0;
+
+                    if BUFFER_SIZE % 2 == 0 {
+                        left_median = Some((right_sensor[BUFFER_SIZE / 2 - 1] as f64 + right_sensor[BUFFER_SIZE / 2 - 1] as f64) / 2.0);
+                    }
+                    else {
+                        left_median = Some(right_sensor[BUFFER_SIZE / 2] as f64);
+                    }
                 },
                 SteeringMessage::VoltageData(voltage) => {
                     // TODO

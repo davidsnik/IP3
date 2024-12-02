@@ -32,5 +32,5 @@ pub const MICROPHONE_SAMPLE_FREQ: f64 = 44100.0; // Hz
 pub const MICROPHONE_BUFFER_PERIOD: f64 = 100.0; // ms
 pub const MICROPHONE_FRAMES_PER_CHANNEL_BUFFER: u32 = (MICROPHONE_SAMPLE_FREQ*(MICROPHONE_BUFFER_PERIOD*1e-3)) as u32;
 
-
+pub const BUFFER_SIZE : u8 = 5;
 // TODO make constants for beacon settings
