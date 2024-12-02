@@ -137,7 +137,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                     let received = received.unwrap();
 
                     match mode {
-                        Mode::Inactive | Mode::Manual => {continue},
+                        Mode::Inactive | Mode::Manual | Mode::WallTest => {continue},
                         _ => {},
                     }
 
