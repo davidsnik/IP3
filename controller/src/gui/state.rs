@@ -238,7 +238,7 @@ impl IcedState {
             },
             IcedMessage::ChallengeDone => {
                 // TODO display popup or something?
-                self.update(IcedMessage::ChangedMode(Mode::Inactive))
+                self.update(IcedMessage::ChangedMode(Mode::default()))
             }
             IcedMessage::UpdatedLocaliserLocation(localiser_location) => {
                 self.arena.localiser_location = Some(localiser_location);

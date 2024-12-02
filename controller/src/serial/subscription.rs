@@ -45,9 +45,6 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     if steering_sender.is_none() {
                         continue;
                     }
-                    if let Mode::Inactive = mode {
-                        continue;
-                    }
 
                     let steering_msg = match recv_msg.unwrap() {
                         SerialReceiverMessage::UltrasoneDataLeft(dist) => SteeringMessage::UltrasoneDataLeft(dist),
@@ -69,54 +66,56 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
 
                     let send_msg = send_msg.unwrap();
 
-                    if let SerialSenderMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) = send_msg {
-                        steering_sender = Some(steering_sender_received);
-                        continue;
-                    }
+                    let msg_buf = match send_msg {
+                        SerialSenderMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
+                            steering_sender = Some(steering_sender_received);
+                            vec![]
+                        },
+                        SerialSenderMessage::ChangedMode(mode_received) => {
+                            let buf = match mode_received {
+                                Mode::Inactive | Mode::Manual | Mode::WallTest => {
+                                    vec![
+                                        SerialSenderMessage::ChangeDirectionPWM(150),
+                                        SerialSenderMessage::ChangeMotorPWM(150),
+                                        SerialSenderMessage::EnableAudio(false)
+                                    ]
+                                },
+                                Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
+                                    vec![
+                                        SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ),
+                                        SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
+                                        SerialSenderMessage::ChangeCarrierFreq(BEACON_CARRIER_FREQ),
+                                        SerialSenderMessage::ChangeRepetitionCounter(BEACON_REPETITION_COUNTER),
+                                        SerialSenderMessage::EnableAudio(true)
+                                    ]
+                                },
+                            };
+                            mode = mode_received;
+                            buf
+                        },
 
-                    if let SerialSenderMessage::ChangedMode(mode_received) = send_msg {
-                        match mode_received {
-                            Mode::Inactive | Mode::Manual => {
-                                if let Err(err) = serial_manager.send(SerialSenderMessage::EnableAudio(false)).await {
-                                    match err {
-                                        SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
-                                        SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
-                                    }
-                                    break;
-                                }
-                            },
-                            _ => {
-                                for msg in vec![
-                                    SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ),
-                                    SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
-                                    SerialSenderMessage::ChangeCarrierFreq(BEACON_CARRIER_FREQ),
-                                    SerialSenderMessage::ChangeRepetitionCounter(BEACON_REPETITION_COUNTER),
-                                    SerialSenderMessage::EnableAudio(true)
-                                ] {
-                                    if let Err(err) = serial_manager.send(msg).await {
-                                        match err {
-                                            SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
-                                            SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        mode = mode_received;
-                        continue;
-                    }
+                        SerialSenderMessage::EnableAudio(_) | 
+                        SerialSenderMessage::ChangeBitFreq(_) |
+                        SerialSenderMessage::ChangeAudioCode(_) |
+                        SerialSenderMessage::ChangeDirectionPWM(_) |
+                        SerialSenderMessage::ChangeCarrierFreq(_) |
+                        SerialSenderMessage::ChangeMotorPWM(_) |
+                        SerialSenderMessage::ChangeRepetitionCounter(_) |
+                        SerialSenderMessage::GetStatus(_) => {vec![send_msg]},
+                    };
 
                     if let Mode::Inactive = mode {
                         continue;
                     }
 
-                    if let Err(err) = serial_manager.send(send_msg).await {
-                        match err {
-                            SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
-                            SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                    for msg in msg_buf {
+                        if let Err(err) = serial_manager.send(msg).await {
+                            match err {
+                                SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                                SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
+                            }
+                            break;
                         }
-                        break;
                     }
                 }
             }

@@ -71,15 +71,13 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                 return portaudio::Continue;
             }
 
-            println!("{}", buffer.len());
-
             let mut deinterleaved_buffers: Vec<Vec<f64>>= vec![Vec::with_capacity((MICROPHONE_FRAMES_PER_CHANNEL_BUFFER/(MICROPHONE_CHANNEL_COUNT as u32)) as usize); MICROPHONE_CHANNEL_COUNT as usize];
             for (index, sample) in buffer.iter().enumerate() {
                 let value = f64::from(*sample);
                 deinterleaved_buffers[index % (MICROPHONE_CHANNEL_COUNT as usize)].push(value as f64);
             }
 
-            let filtered_deinterleaved_buffers = deinterleaved_buffers.into_iter().map(|mut sig| filter_around_freq_in_place(sig, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH)).collect();
+            let filtered_deinterleaved_buffers = deinterleaved_buffers.into_iter().map(|sig| filter_around_freq_in_place(sig, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH)).collect();
 
             let microphone_data = MicrophonesData::new(filtered_deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
             if let Err(errmsg) = pa_stream_tx.blocking_send(microphone_data) {
@@ -138,14 +136,12 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
 
                     match mode {
                         Mode::Inactive | Mode::Manual | Mode::WallTest => {continue},
-                        _ => {},
+                        Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
                     }
 
                     if localisation_sender.is_none() {
                         continue;
                     }
-
-                    println!("{:?}", received);
 
                     if let Err(errmsg) = localisation_sender.as_mut().unwrap().send(LocalisationMessage::ReceivedMicrophoneData(received)).await {
                         println!("Failed to send message to localisation subscriber from microphone subscriber: {}", errmsg);

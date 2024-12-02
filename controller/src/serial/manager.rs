@@ -81,7 +81,7 @@ impl SerialPortManager {
                         match res {
                             Ok(res) => {
                                 if res != 0 {
-                                    for (msg, s) in String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap().split("\n").map(|s| (SerialReceiverMessage::from_str(s), s)) {
+                                    for (msg, s) in String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap().split("\n").map(|s| s.trim()).filter(|s| *s != "").map(|s| (SerialReceiverMessage::from_str(s), s)) {
                                         match msg {
                                             Ok(res) => {
                                                 serial_receiver_tx.send(res).await.unwrap();

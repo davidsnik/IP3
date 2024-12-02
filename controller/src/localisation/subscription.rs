@@ -40,7 +40,7 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             
             match mode {
                 Mode::Inactive | Mode::Manual | Mode::WallTest => {continue;},
-                _ => {},
+                Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
             }
 
             let received = received.unwrap();
