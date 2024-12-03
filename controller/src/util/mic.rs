@@ -66,7 +66,7 @@ where
             let plot_output_path = output_dir_path.join(format!("recording_{}_{}.png", i, postfix));
             let wav_output_path = output_dir_path.join(format!("recording_{}_{}.wav", i, postfix));
             channel_to_wav_file(&wav_output_path, buffer, sample_freq as u32).unwrap();
-            plot_vector(buffer, &plot_output_path, format!("recording {} {}", i, postfix).as_str(), "time", "amplitude", Some(sample_freq as u32)).unwrap();
+            plot_vector(buffer, &plot_output_path, format!("recording {} {}", i, postfix).as_str(), "time", "amplitude", Some(sample_freq)).unwrap();
         }
     };
 
