@@ -23,3 +23,38 @@ pub fn samples_from_wav_file(file: &Path) -> Result<MicrophonesData, Box<dyn Err
 
     Ok(microphones_data)
 }
+
+
+pub fn channel_to_wav_file(file: &Path, channel: &Vec<f64>, sample_rate: u32) -> Result<(), Box<dyn Error>> {
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut writer = hound::WavWriter::create(file, spec)?;
+    for sample in channel {
+        writer.write_sample((*sample) as i16)?;
+    }
+    writer.finalize()?;
+
+    Ok(())
+}
+
+pub fn wav_file_to_channel(file: &Path) -> Result<(Vec<f64>, f64), Box<dyn Error>> {
+    let reader = WavReader::open(file)?;
+
+    let number_of_channels = reader.spec().channels as usize;
+    if number_of_channels != 1 {
+        return Err(format!("Expected 1 channel in .wav file but encountered: {} channels", number_of_channels).into())
+    }
+
+    let sample_rate = reader.spec().sample_rate as f64;
+
+    let mut channel = Vec::new();
+    for sample in reader.into_samples::<i16>() {
+        channel.push(sample? as f64);
+    }
+
+    Ok((channel, sample_rate))
+}
