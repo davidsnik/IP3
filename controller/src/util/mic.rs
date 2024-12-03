@@ -15,10 +15,7 @@ pub fn pa_list_audio_devices() {
 }
 
 // Assumes audio to be interleaved
-pub fn pa_save_recordings<T: Flow + Sample + 'static>(output_dir_path: &Path, pa_device_index: u32, recording_duration: Duration, sample_freq: f64, channel_count: i32, filter_params: Option<(f64, f64)>) 
-where
-    f64: From<T>
-{
+pub fn pa_save_recordings(output_dir_path: &Path, pa_device_index: u32, recording_duration: Duration, sample_freq: f64, channel_count: i32, filter_params: Option<(f64, f64)>) {
     if !output_dir_path.is_dir() {
         panic!("Given output dir does not exist!");
     }
@@ -33,7 +30,7 @@ where
     let device_index = DeviceIndex(pa_device_index);
     let frames_per_channel_buff = (recording_duration.as_secs_f64() * sample_freq) as u32;
 
-    let stream_parameters = StreamParameters::<T>::new(device_index, channel_count, true, 0.0);
+    let stream_parameters = StreamParameters::<i16>::new(device_index, channel_count, true, 0.0);
     let stream_settings = InputStreamSettings::new(stream_parameters, sample_freq, frames_per_channel_buff);
     let stream_callback = move |InputStreamCallbackArgs { buffer, frames, flags: _, time: _ }| {
         if (frames as u32) != frames_per_channel_buff {

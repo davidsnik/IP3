@@ -8,7 +8,7 @@ pub fn samples_from_wav_file(file: &Path) -> Result<MicrophonesData, Box<dyn Err
     let file = WavReader::open(file)?;
     let number_of_channels = file.spec().channels as usize;
     let sample_rate = file.spec().sample_rate;
-    let samples = file.into_samples::<i32>();
+    let samples = file.into_samples::<i16>();
 
     let mut split_channel_data: Vec<Vec<f64>>= vec![Vec::new(); number_of_channels];
     
