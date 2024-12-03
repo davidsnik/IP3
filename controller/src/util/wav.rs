@@ -51,8 +51,9 @@ pub fn wav_file_to_channel(file: &Path) -> Result<(Vec<f64>, f64), Box<dyn Error
 
     let sample_rate = reader.spec().sample_rate as f64;
 
-    let mut channel = Vec::new();
-    for sample in reader.into_samples::<i16>() {
+    let samples = reader.into_samples::<i16>();
+    let mut channel = Vec::with_capacity(samples.len());
+    for sample in samples {
         channel.push(sample? as f64);
     }
 
