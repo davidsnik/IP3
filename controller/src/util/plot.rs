@@ -2,7 +2,7 @@ use std::error::Error;
 use plotters::prelude::*;
 use std::path::Path;
 
-pub fn plot_vector(input_vector: &[f64], output_path: &Path, title: &str, x_label: &str, y_label: &str) -> Result<(), Box<dyn Error>> {
+pub fn plot_vector(input_vector: &[f64], output_path: &Path, title: &str, x_label: &str, y_label: &str, sample_freq: Option<u32>) -> Result<(), Box<dyn Error>> {
 
     let root = BitMapBackend::new(output_path, (1920, 1080)).into_drawing_area();
     root.fill(&WHITE)?;
