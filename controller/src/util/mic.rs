@@ -3,7 +3,7 @@ use portaudio::{DeviceIndex, Flow, InputStreamCallbackArgs, InputStreamSettings,
 
 use crate::microphone::{self, MicrophonesData};
 
-use super::{filter::filter_around_freq_in_place, plot::plot_vector};
+use super::{filter::filter_around_freq_in_place, plot::plot_vector, wav::channel_to_wav_file};
 
 
 pub fn pa_list_audio_devices() {
@@ -61,21 +61,21 @@ where
         panic!("Failed to start stream: {errmsg}");
     }
 
-    let save = |buffers: &Vec<Vec<f64>>| {
+    let save = |buffers: &Vec<Vec<f64>>, postfix: &str| {
         for (i, buffer) in buffers.iter().enumerate() {
-            let plot_output_path = output_dir_path.join(format!("recording_{}.plot", i)); // TODO specify correct file format
-            let csv_output_path = output_dir_path.join(format!("recording_{}.csv", i));
-            // TODO make save work
-            plot_vector(buffer, &plot_output_path, format!("recording {}", i).as_str(), "time", "").unwrap(); // TODO ask what values for labels and how to set time axis correctly
+            let plot_output_path = output_dir_path.join(format!("recording_{}_{}.png", i, postfix));
+            let wav_output_path = output_dir_path.join(format!("recording_{}_{}.wav", i, postfix));
+            channel_to_wav_file(&wav_output_path, buffer, sample_freq as u32).unwrap();
+            plot_vector(buffer, &plot_output_path, format!("recording {}", i).as_str(), "time", "").unwrap();
         }
     };
 
     let deinterleaved_buffers = pa_stream_rx.blocking_recv().unwrap();
-    save(&deinterleaved_buffers);
+    save(&deinterleaved_buffers, "unfiltered");
     
     if let Some((filter_freq_center, filter_freq_width)) = filter_params {
         let filtered_deinterleaved_buffers = deinterleaved_buffers.into_iter().map(|sig| filter_around_freq_in_place(sig, sample_freq, filter_freq_center, filter_freq_width)).collect();
-        save(&filtered_deinterleaved_buffers);
+        save(&filtered_deinterleaved_buffers, "filtered");
     }
 
 
