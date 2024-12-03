@@ -13,7 +13,7 @@ pub fn samples_from_wav_file(file: &Path) -> Result<MicrophonesData, Box<dyn Err
     let mut split_channel_data: Vec<Vec<f64>>= vec![Vec::new(); number_of_channels];
     
     for (index, sample) in samples.enumerate() {
-        let value = sample.expect("ERROR");
+        let value = sample?;
         split_channel_data[index % number_of_channels].push(value as f64);
     }
 
