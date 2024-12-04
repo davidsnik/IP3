@@ -608,6 +608,7 @@ dependencies = [
  "iced",
  "iced_futures",
  "levenberg-marquardt",
+ "libm",
  "nalgebra",
  "plotters",
  "portaudio",
