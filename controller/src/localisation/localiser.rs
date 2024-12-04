@@ -10,6 +10,8 @@ use rustfft::num_complex::Complex;
 use crate::localisation::location::Location;
 use crate::microphone::MicrophonesData;
 use crate::constants::{CAR_HEIGHT, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, LOCALISER_PADDING_ZEROS, SPEED_OF_SOUND_THROUGH_AIR};
+use crate::util;
+use crate::util::correlate::cross_correlate_signals;
 
 // maybe add the previous location as a parameter in the future?
 pub trait Localiser {
@@ -87,75 +89,89 @@ impl Localiser for DeconvolutionLocaliser {
         
         let output_length = self.reference_mic_data.data[0].len() + LOCALISER_PADDING_ZEROS;
 
-        let mut fft_planner = FftPlanner::new();
-        let fft = fft_planner.plan_fft_forward(output_length);
-        let ifft = fft_planner.plan_fft_inverse(output_length);
-
-        let zeros: Vec<f64> = vec![0.0; LOCALISER_PADDING_ZEROS];
-
-        let mut fft_reference_signal = self.reference_mic_data.data[0].iter()
-            .chain(&zeros)
-            .map(|&float| Complex::new(float, 0.0))
-            .collect::<Vec<Complex<f64>>>();
-
-        fft.process(&mut fft_reference_signal);
+        // let mut fft_planner = FftPlanner::new();
+        // let fft = fft_planner.plan_fft_forward(output_length);
+        // let ifft = fft_planner.plan_fft_inverse(output_length);
+        // 
+        // let zeros: Vec<f64> = vec![0.0; LOCALISER_PADDING_ZEROS];
+        // 
+        // let mut fft_reference_signal = self.reference_mic_data.data[0].iter()
+        //     .chain(&zeros)
+        //     .map(|&float| Complex::new(float, 0.0))
+        //     .collect::<Vec<Complex<f64>>>();
+        // 
+        // fft.process(&mut fft_reference_signal);
 
         let mut channel_estimates_argmaxes = Vec::with_capacity(microphones_data.data.len());
 
-        data.iter().for_each(|signal|{
-            
-            let mut fft_input_signal = signal.iter()
-                .chain(&zeros)
-                .map(|&float| Complex::new(float, 0.0))
-                .collect::<Vec<Complex<f64>>>();
-
-            fft.process(&mut fft_input_signal);
-
-            let mut frequency_domain_division_result: Vec<Complex<f64>> = Vec::with_capacity(output_length);
-            
-            for i in 0..output_length{
-                
-                if fft_reference_signal[i].re == 0.0 && fft_reference_signal[i].im == 0.0 {
-                    let new_value = fft_input_signal[i] / 0.000001;
-                    frequency_domain_division_result.push(new_value);
-                } else {
-                    let new_value = fft_input_signal[i] / fft_reference_signal[i];
-                    frequency_domain_division_result.push(new_value);
-                }
-            }
-            
-            ifft.process(&mut frequency_domain_division_result);
-
-            let time_domain_channel_estimate = frequency_domain_division_result.iter()
-                .map(|complex| complex.abs())
-                .collect::<Vec<f64>>();
-            
-            // let filename = format!("../channel_estimate{}.png", index);
-            // plot_vector(&output, &Path::new(&filename), "Channel Estimate", "Index [n]", "Magnitude");
-            // 
-
-            // let channel_estimate_max = time_domain_channel_estimate.iter()
-            //     .max_by(|x, y| x.total_cmp(y)).expect("Correlation of length 0!").abs();
-            // 
-            // let mut channel_estimate_first_peak_arg: Option<usize> = None;
-            // for (index, value) in time_domain_channel_estimate.iter().enumerate() {
-            //     if value >= &(RELATIVE_DETECTION_THRESHOLD * channel_estimate_max) {
-            //         channel_estimate_first_peak_arg = Some(index);
-            //         break;
-            //     }
-            // }
-            
-            let channel_estimate_argmax = time_domain_channel_estimate.iter()
+        data.iter().for_each(|signal| {
+            let correlation = cross_correlate_signals(signal, &data[0]);
+        
+            let correlation_argmax = correlation.iter()
                 .enumerate()
                 .max_by(|(_, x), (_, y)| x.total_cmp(y))
                 .map(|(index, _)| index)
                 .expect("Correlation of length 0 found!");
-
-            channel_estimates_argmaxes.push(channel_estimate_argmax);
-
-            // index += 1;
-
+            
+            channel_estimates_argmaxes.push(correlation_argmax);
+            
+            
         });
+        
+        // data.iter().for_each(|signal|{
+        //     
+        //     let mut fft_input_signal = signal.iter()
+        //         .chain(&zeros)
+        //         .map(|&float| Complex::new(float, 0.0))
+        //         .collect::<Vec<Complex<f64>>>();
+        // 
+        //     fft.process(&mut fft_input_signal);
+        // 
+        //     let mut frequency_domain_division_result: Vec<Complex<f64>> = Vec::with_capacity(output_length);
+        //     
+        //     for i in 0..output_length{
+        //         
+        //         if fft_reference_signal[i].re == 0.0 && fft_reference_signal[i].im == 0.0 {
+        //             let new_value = fft_input_signal[i] / 0.000001;
+        //             frequency_domain_division_result.push(new_value);
+        //         } else {
+        //             let new_value = fft_input_signal[i] / fft_reference_signal[i];
+        //             frequency_domain_division_result.push(new_value);
+        //         }
+        //     }
+        //     
+        //     ifft.process(&mut frequency_domain_division_result);
+        // 
+        //     let time_domain_channel_estimate = frequency_domain_division_result.iter()
+        //         .map(|complex| complex.abs())
+        //         .collect::<Vec<f64>>();
+        //     
+        //     // let filename = format!("../channel_estimate{}.png", index);
+        //     // plot_vector(&output, &Path::new(&filename), "Channel Estimate", "Index [n]", "Magnitude");
+        //     // 
+        // 
+        //     // let channel_estimate_max = time_domain_channel_estimate.iter()
+        //     //     .max_by(|x, y| x.total_cmp(y)).expect("Correlation of length 0!").abs();
+        //     // 
+        //     // let mut channel_estimate_first_peak_arg: Option<usize> = None;
+        //     // for (index, value) in time_domain_channel_estimate.iter().enumerate() {
+        //     //     if value >= &(RELATIVE_DETECTION_THRESHOLD * channel_estimate_max) {
+        //     //         channel_estimate_first_peak_arg = Some(index);
+        //     //         break;
+        //     //     }
+        //     // }
+        //     
+        //     let channel_estimate_argmax = time_domain_channel_estimate.iter()
+        //         .enumerate()
+        //         .max_by(|(_, x), (_, y)| x.total_cmp(y))
+        //         .map(|(index, _)| index)
+        //         .expect("Correlation of length 0 found!");
+        // 
+        //     channel_estimates_argmaxes.push(channel_estimate_argmax);
+        // 
+        //     // index += 1;
+        // 
+        // });
 
         let mut mic_distances = Vector4::new(0.0, 0.0, 0.0, 0.0);
         
