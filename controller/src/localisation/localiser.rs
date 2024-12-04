@@ -72,13 +72,13 @@ impl Localiser for DeconvolutionLocaliser {
     fn solve(&self, microphones_data: &MicrophonesData) -> Location {
         
         // This method may support non-equal lengths in the future
-        for data_vec in microphones_data.data.iter() {
-            if data_vec.len() != self.reference_mic_data.data[0].len() {
-                panic!("Please provide reference and microphone data where all channels have equal lengths!")
-            }
-        }
         if microphones_data.data.len() != 5 {
             panic!("Please provide 5 channels in the microphone data!")
+        }
+        for data_vec in microphones_data.data.iter() {
+            if microphones_data.data[0].len() != data_vec.len() {
+                panic!("Please provide reference and microphone data where all channels have equal lengths!")
+            }
         }
         
         let timer = Instant::now();
@@ -200,7 +200,7 @@ impl Localiser for DeconvolutionLocaliser {
         // // ];
         // //
         // println!("Actual distances: {:?}", actual_distances_differences);
-        println!("Measured distances: {:?}", mic_distances);
+        //println!("Measured distances: {:?}", mic_distances);
 
         let c_vec = Vector4::from_row_slice(&[
             self.a_matrix.m11.powi(2) + self.a_matrix.m12.powi(2) + self.a_matrix.m13.powi(2) - mic_distances[0].powi(2),
@@ -274,13 +274,13 @@ impl Localiser for DeconvolutionLocaliser {
 
         let (result, report) = LevenbergMarquardt::new().minimize(problem);
 
-        println!("----------------SOLVED----------------");
+        /*println!("----------------SOLVED----------------");
         println!("|          Iterations: {:0>3}           |", report.number_of_evaluations);
         println!("|            Error: {:.2}             |", report.objective_function);
         println!("|    Coordinates: x: {:.2}, y:{:.2}    |", result.parameters.x, result.parameters.y);
         println!("--------------------------------------");
 
-        println!("Time elapsed: {:?}", timer.elapsed());
+        println!("Time elapsed: {:?}", timer.elapsed());*/
 
         Location::from_x_y_and_error(result.parameters.x, result.parameters.y, report.objective_function)
     }

@@ -1,3 +1,4 @@
+use std::ops::Index;
 use std::str::FromStr;
 
 use crate::localisation::localisation_subscriber;
@@ -26,6 +27,7 @@ use iced::Subscription;
 use iced::futures::channel::mpsc::Sender;
 use iced::keyboard::Event as KeyboardEvent;
 use iced::keyboard::Key as KeyboardKey;
+use iced_futures::core::SmolStr;
 use iced_futures::futures::StreamExt;
 
 
@@ -42,6 +44,8 @@ pub struct IcedState {
     pub mode: Mode,
 
     pub challenge_a_fields: (f64, f64),
+
+    pub keys_down: Vec<SmolStr>,
 }
 
 impl IcedState {
@@ -232,6 +236,7 @@ impl IcedState {
                     }
                 });
 
+                self.mode = mode_clone.clone();
                 self.arena.set_mode(mode_clone);
                 
                 Task::none()
@@ -255,19 +260,22 @@ impl IcedState {
                             Mode::Manual | Mode::Localisation => {},
                             Mode::Inactive | Mode::WallTest | Mode::ChallengeA { target_coords: (_, _) } => {return Task::none();},
                         }
-                        
+
                         let mut serial_sender = self.serial_sender.as_ref().unwrap().clone();
                         match keyboard_event {
                             KeyboardEvent::KeyPressed { key, modified_key, physical_key, location, modifiers, text } => {
                                 match key {
                                     KeyboardKey::Character(c) => {
-                                        //println!("{}", c.as_str());
-                                        match c.as_str() {
-                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
-                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
-                                            _ => {},
+                                        if !self.keys_down.contains(&c) {
+                                            //println!("{}", c.as_str());
+                                            match c.as_str() {
+                                                "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
+                                                "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
+                                                "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
+                                                "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
+                                                _ => {},
+                                            }
+                                            self.keys_down.push(c);
                                         }
                                     },
                                     _ => {},
@@ -276,13 +284,16 @@ impl IcedState {
                             KeyboardEvent::KeyReleased { key, location, modifiers } => {
                                 match key {
                                     KeyboardKey::Character(c) => {
-                                        //println!("{}", c.as_str());
-                                        match c.as_str() {
-                                            "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
-                                            "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
-                                            "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
-                                            _ => {},
+                                        if self.keys_down.contains(&c) {
+                                            //println!("{}", c.as_str());
+                                            match c.as_str() {
+                                                "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
+                                                "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
+                                                "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(150)).await.unwrap();});},
+                                                "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(150)).await.unwrap();});},
+                                                _ => {},
+                                            }
+                                            self.keys_down.remove(self.keys_down.iter().position(|a| *a == c).unwrap());
                                         }
                                     },
                                     _ => {},

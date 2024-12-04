@@ -64,7 +64,7 @@ impl<Message> canvas::Program<Message> for Arena {
                     let pos = (loc.position.0 as f32, loc.position.1 as f32);
                     let error = loc.error as f32;
 
-                    let center = Point { x: (pos.0/self.arena_width)*bounds.width, y: (pos.1/self.arena_height)*bounds.height };
+                    let center = Point { x: (pos.0/self.arena_width)*bounds.width, y: bounds.height - (pos.1/self.arena_height)*bounds.height };
 
                     let err_circle = canvas::Path::circle(center, error*ppm);
                     frame.fill(&err_circle, Color::from_rgb8(255, 0, 0));

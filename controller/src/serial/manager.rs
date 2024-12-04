@@ -74,28 +74,23 @@ impl SerialPortManager {
             let mut recv_interval = time::interval(Duration::from_millis(SERIAL_RECV_INTERVAL));
             let mut request_ultrasone_interval = time::interval(Duration::from_millis(ULTRASONE_REQUEST_INTERVAL));
             let mut request_voltage_interval = time::interval(Duration::from_millis(VOLTAGE_REQUEST_INTERVAL));
-            let mut overflow_recv_buff = Vec::<u8>::new();
-            let mut recv_buff = vec![0; 1000];         
+            let mut recv_buff = vec![0; 1000];                
             loop {
                 tokio::select! {
                     _ = recv_interval.tick() => {
                         let res = serialport_connection.read(&mut recv_buff);
                         match res {
                             Ok(res) => {
-                                if res != 0 {
-                                    let received_total = &recv_buff[0..res];
-                                    // TODO
-                                    for c in received_total {
-                                        
-                                        // let mut recv_buff = vec![0; 1000];
-                                        /*match msg {
+                                if res != 0 { // TODO fix overlow case
+                                    for (msg, s) in String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap().split(&['\n', char::from_u32(4).unwrap()][..]).map(|s| s.trim()).filter(|s| *s != "").map(|s| (SerialReceiverMessage::from_str(s), s)) {
+                                        match msg {
                                             Ok(res) => {
                                                 serial_receiver_tx.send(res).await.unwrap();
                                             },
                                             Err(_errmsg) => {
-                                                println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {:?}", s.as_bytes());
+                                                //println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {:?}", s.as_bytes()); // TODO uncomment this when above todo is fixed
                                             },
-                                        }*/
+                                        }
                                     }
                                 }
                             },

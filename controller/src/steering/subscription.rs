@@ -81,7 +81,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                 }
                 SteeringMessage::ReceivedNewLocation(location) => {
                     // TODO
-                    println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
+                    //println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
                 }
                 SteeringMessage::UltrasoneDataLeft(dist) | SteeringMessage::UltrasoneDataRight(dist) if (|| if let Mode::WallTest = mode {true} else {false})() => {
                     println!("Ultrasone walltest: {}", dist);
