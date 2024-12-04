@@ -17,10 +17,14 @@ use constants::MIC3_POS;
 use constants::MIC4_POS;
 use constants::MIC5_POS;
 use gui::IcedState;
+use util::mic::{pa_list_audio_devices, pa_save_recordings};
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 
 
 fn main() {    
+    //pa_list_audio_devices();
+    //pa_save_recordings(&Path::new("out"), 5, Duration::from_secs(10), 44100.0, 5, None);
+   
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)
     .exit_on_close_request(true)

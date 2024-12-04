@@ -16,7 +16,7 @@ pub const MIC3_POS: (f64, f64, f64) = (4.6, 4.6, 0.5);
 pub const MIC4_POS: (f64, f64, f64) = (4.6, 0.0, 0.5);
 pub const MIC5_POS: (f64, f64, f64) = (0.0, 2.3, 0.8);
 
-pub const ULTRASONE_REQUEST_INTERVAL: u64 = 500; // ms
+pub const ULTRASONE_REQUEST_INTERVAL: u64 = 100; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 500; // ms
 pub const SERIAL_RECV_INTERVAL: u64 = 100;
 
@@ -40,5 +40,6 @@ pub const MICROPHONE_FILTER_FREQ_CENTER: f64 = BEACON_CARRIER_FREQ as f64;
 pub const MICROPHONE_FILTER_FREQ_WIDTH: f64 = 100.0;
 
 pub const STEERING_WALL_TEST_MIN_SENSOR_VAL: u16 = 100;
+pub const STEERING_WALL_TEST_SPEED_FORWARD: u8 = 155;
 pub const STEERING_WALL_TEST_BRAKE_DURATION: u64 = 500; // ms
 pub const STEERING_ULTRASONE_BUFFER_SIZE : u8 = 5;

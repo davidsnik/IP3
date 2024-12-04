@@ -22,6 +22,10 @@ impl FromStr for SerialReceiverMessage {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         //println!("received bytes: {:?}", s.as_bytes());
         if s.starts_with("USL") {
+            if s.len() <= 3 {
+                println!("Received message unexpected length");
+                return Err(ParseSerialReceiverMessageError);
+            }
             match u16::from_str(&s[3..]) {
                 Ok(dist) => {
                     Ok(SerialReceiverMessage::UltrasoneDataLeft(dist))
@@ -32,6 +36,10 @@ impl FromStr for SerialReceiverMessage {
                 },
             }
         } else if s.starts_with("USR") {
+            if s.len() <= 3 {
+                println!("Received message unexpected length");
+                return Err(ParseSerialReceiverMessageError);
+            }
             match u16::from_str(&s[3..]) {
                 Ok(dist) => {
                     Ok(SerialReceiverMessage::UltrasoneDataRight(dist))
@@ -42,6 +50,10 @@ impl FromStr for SerialReceiverMessage {
                 },
             }
         } else if s.starts_with("VBATT") {
+            if s.len() <= 5 {
+                println!("Received message unexpected length");
+                return Err(ParseSerialReceiverMessageError);
+            }
             match f32::from_str(&s[5..(s.len()-1)]) {
                 Ok(voltage) => {
                     Ok(SerialReceiverMessage::VoltageData(voltage))
@@ -58,11 +70,14 @@ impl FromStr for SerialReceiverMessage {
 }
 
 
+#[derive(Debug, Clone)]
 pub enum SerialStatusRequest {
     BatteryVoltage,
     UltrasoneDistance,
 }
 
+
+#[derive(Debug, Clone)]
 pub enum SerialSenderMessage { // See KITT datasheet for more details
     ReceivedSteeringSubscriptionSender(Sender<SteeringMessage>),
     ChangedMode(Mode),

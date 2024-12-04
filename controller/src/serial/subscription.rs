@@ -107,6 +107,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     };
 
                     for msg in msg_buf {
+                        println!("Sending serial: {:?}", msg);
                         if let Err(err) = serial_manager.send(msg).await {
                             match err {
                                 SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},

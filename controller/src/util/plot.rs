@@ -16,7 +16,7 @@ pub fn plot_vector(input_vector: &[f64], output_path: &Path, title: &str, x_labe
         .x_label_area_size(80)
         .y_label_area_size(80)
         .caption(title, ("sans-serif", 50))
-        .build_cartesian_2d(0.0..(input_vector.len() as f64), *minimum_value..*maximum_value)?;
+        .build_cartesian_2d(0.0..(if let Some(sample_freq) = sample_freq {(input_vector.len() as f64)/(sample_freq)} else {input_vector.len() as f64}), *minimum_value..*maximum_value)?;
 
     chart.configure_mesh()
         .x_desc(x_label)

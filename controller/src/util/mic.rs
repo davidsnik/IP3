@@ -60,10 +60,10 @@ pub fn pa_save_recordings(output_dir_path: &Path, pa_device_index: u32, recordin
 
     let save = |buffers: &Vec<Vec<f64>>, postfix: &str| {
         for (i, buffer) in buffers.iter().enumerate() {
-            let plot_output_path = output_dir_path.join(format!("recording_{}_{}.png", i, postfix));
-            let wav_output_path = output_dir_path.join(format!("recording_{}_{}.wav", i, postfix));
+            let plot_output_path = output_dir_path.join(format!("recording_{}_{}.png", i+1, postfix));
+            let wav_output_path = output_dir_path.join(format!("recording_{}_{}.wav", i+1, postfix));
             channel_to_wav_file(&wav_output_path, buffer, sample_freq as u32).unwrap();
-            plot_vector(buffer, &plot_output_path, format!("recording {} {}", i, postfix).as_str(), "time", "amplitude", Some(sample_freq)).unwrap();
+            plot_vector(buffer, &plot_output_path, format!("recording {} {}", i+1, postfix).as_str(), "time", "amplitude", Some(sample_freq)).unwrap();
         }
     };
 

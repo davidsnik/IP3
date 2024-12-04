@@ -11,7 +11,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 
@@ -41,11 +41,6 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
 
             let received = received.unwrap();
 
-            match mode {
-                Mode::Inactive | Mode::Manual => {continue;},
-                Mode::WallTest | Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
-            }
-
             /*right_sensor.insert(right);
             if right_sensor > STEERING_ULTRASONE_BUFFER_SIZE {
                 right_sensor.pop();
@@ -74,8 +69,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                 SteeringMessage::ChangedMode(mode_received) => {
                     sleep(Duration::from_secs(1)).await;
                     if let Mode::WallTest = mode_received {
+                        println!("performing wall test");
                         if let Some(ss) = serial_sender.as_mut() {
-                            if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(165)).await  {
+                            if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(STEERING_WALL_TEST_SPEED_FORWARD)).await  {
                                 println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
                                 serial_sender = None;
                             }
@@ -88,6 +84,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
                 }
                 SteeringMessage::UltrasoneDataLeft(dist) | SteeringMessage::UltrasoneDataRight(dist) if (|| if let Mode::WallTest = mode {true} else {false})() => {
+                    println!("Ultrasone walltest: {}", dist);
                     if dist < STEERING_WALL_TEST_MIN_SENSOR_VAL {
                         if let Some(ss) = serial_sender.as_mut() {
                             if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(135)).await  {
