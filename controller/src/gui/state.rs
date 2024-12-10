@@ -15,6 +15,7 @@ use super::message::IcedMessage;
 use super::Mode;
 
 use iced::widget::text_input;
+use iced::widget::text;
 use iced::futures::SinkExt;
 use iced::widget::container;
 use iced::widget::column;
@@ -70,6 +71,7 @@ impl IcedState {
 
     pub fn view(&self) -> Column<IcedMessage> {
         column![
+            text(format!("Current Mode: {}", self.mode)),
             canvas(&self.arena).height(500).width(500),
             button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
             button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),

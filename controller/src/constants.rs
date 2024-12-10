@@ -27,7 +27,7 @@ pub const SERIAL_PORT_PATH: &str = "/dev/rfcomm0";
 pub const SERIAL_BAUDRATE: u32 = 115200;
 
 pub const BEACON_BIT_FREQ: u16 = 5000;
-pub const BEACON_AUDIO_CODE: u32 = 0b0;
+pub const BEACON_AUDIO_CODE: u32 = 0x12345678;
 pub const BEACON_CARRIER_FREQ: u16 = 15000;
 pub const BEACON_REPETITION_COUNTER: u16 = 25000;
 

@@ -1,3 +1,7 @@
+use std::fmt::Display;
+
+
+
 
 
 #[derive(Debug, Clone)]
@@ -14,5 +18,17 @@ pub enum Mode {
 impl Default for Mode {
     fn default() -> Self {
         Mode::Inactive
+    }
+}
+
+impl Display for Mode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Mode: {}", match self {
+            Mode::Inactive => "Inactive".to_string(),
+            Mode::Manual => "Manual".to_string(),
+            Mode::WallTest => "Wall Test".to_string(),
+            Mode::Localisation => "Localisation".to_string(),
+            Mode::ChallengeA { target_coords } => format!("Challenge A ({:.3},{:.3})", target_coords.0, target_coords.1),
+        })
     }
 }

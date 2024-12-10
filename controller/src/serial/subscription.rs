@@ -84,10 +84,11 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                                     vec![
                                         SerialSenderMessage::ChangeDirectionPWM(150),
                                         SerialSenderMessage::ChangeMotorPWM(150),
-                                        //SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ), // TODO incorrect
-                                        SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
+                                        //SerialSenderMessage::EnableAudio(false), // TODO check if this is neccesary to restet if already running?
                                         //SerialSenderMessage::ChangeCarrierFreq(BEACON_CARRIER_FREQ), // TODO incorrect
+                                        //SerialSenderMessage::ChangeBitFreq(BEACON_BIT_FREQ), // TODO incorrect
                                         //SerialSenderMessage::ChangeRepetitionCounter(BEACON_REPETITION_COUNTER), // TODO incorrect
+                                        SerialSenderMessage::ChangeAudioCode(BEACON_AUDIO_CODE),
                                         SerialSenderMessage::EnableAudio(true)
                                     ]
                                 },
