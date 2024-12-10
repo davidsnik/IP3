@@ -23,12 +23,12 @@ impl Default for Mode {
 
 impl Display for Mode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Mode: {}", match self {
-            Mode::Inactive => "Inactive".to_string(),
-            Mode::Manual => "Manual".to_string(),
-            Mode::WallTest => "Wall Test".to_string(),
-            Mode::Localisation => "Localisation".to_string(),
-            Mode::ChallengeA { target_coords } => format!("Challenge A ({:.3},{:.3})", target_coords.0, target_coords.1),
-        })
+        match self {
+            Mode::Inactive => write!(f, "{}", "Inactive"),
+            Mode::Manual => write!(f, "{}", "Manual"),
+            Mode::WallTest => write!(f, "{}", "Wall Test"),
+            Mode::Localisation => write!(f, "{}", "Localisation"),
+            Mode::ChallengeA { target_coords } => write!(f, "Challenge A ({:.3},{:.3})", target_coords.0, target_coords.1),
+        }
     }
 }
