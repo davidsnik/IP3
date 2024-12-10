@@ -11,13 +11,14 @@ use tokio::time::Instant;
 use crate::localisation::location::Location;
 use crate::steering::SteeringMessage;
 use crate::gui::mode::Mode::target_coords;
+use crate::localisation::location::Location;
 
 // TODO: Move these to the constants file
 const ACCEL_CONSTANT_A: f64 = 1.0;
 const ACCEL_CONSTANT_B: f64 = 1.0;
 const LENGTH_BETWEEN_AXIS: f64 = 34.0;
-const ERROR_CONSTANT_A: f64 = 1.0;
-const ERROR_CONSTANT_B: f64 = 1.0;
+const ERROR_CONSTANT_A: f64 = 0.1;
+const ERROR_CONSTANT_B: f64 = 0.1;
 const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 1.0;
 const AGRESSIVE: f64 = 1.0;
 const BREAKING: f64 = 0.02;
@@ -32,6 +33,7 @@ struct CarModel {
     speed: f64,
     steering_angle: f64,
     driving_angle: f64,
+    last_received_location: Location,
 }
 
 impl CarModel {
@@ -46,10 +48,15 @@ impl CarModel {
             speed: 0.0,
             steering_angle: 0.0,
             driving_angle: 0.0,
+            last_received_location: start_location,
         }
     }
 
-    pub fn update(&mut self, new_location: Location){
+    pub fn new_location_received(&mut self, location: Location) {
+        self.last_localisation_accepted = location;
+    }
+
+    pub fn update(&mut self){
 
         let instant_now = Instant::now();
         let last_update_ran_time_passed = instant_now - self.last_update_ran;
@@ -100,8 +107,8 @@ impl CarModel {
 
         else {
             self.last_localisation_accepted = instant_now;
-            self.x = //TODO;
-            self.y = 1//TODO; 
+            self.x = Location.position.0;
+            self.y = Location.position.1;
         }
 
     }
