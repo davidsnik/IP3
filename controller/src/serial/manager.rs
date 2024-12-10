@@ -74,32 +74,73 @@ impl SerialPortManager {
             let mut recv_interval = time::interval(Duration::from_millis(SERIAL_RECV_INTERVAL));
             let mut request_ultrasone_interval = time::interval(Duration::from_millis(ULTRASONE_REQUEST_INTERVAL));
             let mut request_voltage_interval = time::interval(Duration::from_millis(VOLTAGE_REQUEST_INTERVAL));
+
             let mut recv_buff = vec![0; 1000];                
+            let mut prev_remaining_len: usize = 0;
             loop {
                 tokio::select! {
                     _ = recv_interval.tick() => {
-                        let res = serialport_connection.read(&mut recv_buff);
-                        match res {
-                            Ok(res) => {
-                                if res != 0 { // TODO fix overlow case
-                                    for (msg, s) in String::from_utf8((&recv_buff[0..res]).to_vec()).unwrap().split(&['\n', char::from_u32(4).unwrap()][..]).map(|s| s.trim()).filter(|s| *s != "").map(|s| (SerialReceiverMessage::from_str(s), s)) {
-                                        match msg {
-                                            Ok(res) => {
-                                                serial_receiver_tx.send(res).await.unwrap();
-                                            },
-                                            Err(_errmsg) => {
-                                                //println!("Unable to parse received string into SerialPortReceiverMessage. Received str: {:?}", s.as_bytes()); // TODO uncomment this when above todo is fixed
-                                            },
-                                        }
-                                    }
-                                }
-                            },
-                            Err(_errmsg) => {
-                                //println!("Error occured while attempting to receive serialport message: {}", errmsg);
-                                //break;
-                                continue; // TODO break on non recoverable error
+                        const END_OF_TRANSMISSION_CODE: u8 = 4;
+                        const NEWLINE_CODE: u8 = 10;
+
+                        let res = serialport_connection.read(&mut recv_buff[prev_remaining_len..]);
+
+                        if let Err(errmsg) = res {
+                            println!("Error occured while attempting to receive serialport message: {}", errmsg);
+                            break;
+                        }
+
+                        let res = res.unwrap();
+
+                        if res == 0 {
+                            continue;
+                        }
+
+                        let read_len = res+prev_remaining_len;
+
+                        if read_len >= recv_buff.len() {
+                            println!("Serial recv buffer overflowed. Clearing buffer...");
+                            prev_remaining_len = 0;
+                            continue;
+                        }
+
+                        let received_bytes = &recv_buff[..read_len];
+
+                        let mut last_eot_i = None;
+                        for (i, b) in received_bytes.iter().enumerate().rev() {
+                            if *b == END_OF_TRANSMISSION_CODE {
+                                last_eot_i = Some(i);
+                                break;
                             }
-                        }         
+                        }
+
+                        if last_eot_i.is_none() {
+                            prev_remaining_len = read_len;
+                            continue;
+                        }
+                        let transmissions_len = last_eot_i.unwrap() + 1;
+
+                        for transmission in (&received_bytes[..transmissions_len]).split(|b| *b == END_OF_TRANSMISSION_CODE).filter(|t| t.len() != 0) {
+                            for msg in transmission.split(|b| *b == NEWLINE_CODE)
+                                .filter_map(|m| {if m.len() == 0 {None} else {Some(String::from_utf8(m.to_vec()))}})
+                                .filter_map(|s| {if let Err(errmsg) = s {println!("Failed to parse received msg to utf8: {}", errmsg); None} else {Some(s.unwrap())}})
+                                .map(|s| (SerialReceiverMessage::from_str(&s), s))
+                                .filter_map(|(msg, s)| {if let Err(_errmsg) = msg {println!("Failed to parse string to receiver msg: {}", s); None} else {Some(msg.unwrap())}}) {
+
+                                if let Err(errmsg) = serial_receiver_tx.send(msg).await {
+                                    println!("Failed to send message to serial manager from receiver: {}", errmsg);
+                                    return;
+                                }
+                            }
+                        }
+
+                        let remaining_len = read_len - transmissions_len;
+                        prev_remaining_len = remaining_len;   
+                        if remaining_len != 0 {
+                            for i in 0..remaining_len {
+                                recv_buff[i] = recv_buff[i+remaining_len];
+                            }   
+                        }
                     }
                     msg = serial_sender_rx.recv() => {
                         if let Some(msg) = msg {
