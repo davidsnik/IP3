@@ -92,6 +92,50 @@ pub enum SerialSenderMessage { // See KITT datasheet for more details
     GetStatus(SerialStatusRequest),
 }
 
+impl SerialSenderMessage {
+    pub fn to_bytes(&self) -> Vec<u8> {
+        match self {
+            SerialSenderMessage::EnableAudio(status) => {
+                format!("A{}\n", if *status {1} else {0}).into()
+            },
+            SerialSenderMessage::ChangeBitFreq(freq) => {
+                let mut buf = vec![];
+                buf.write_u16::<BigEndian>(*freq).unwrap();
+                vec!['B' as u8, buf[0], buf[1], '\n' as u8]
+            },
+            SerialSenderMessage::ChangeAudioCode(code) => {
+                let mut buf = vec![];
+                buf.write_u32::<BigEndian>(*code).unwrap();
+                vec!['C' as u8, buf[0], buf[1], buf[2], buf[3], '\n' as u8]
+            },
+            SerialSenderMessage::ChangeDirectionPWM(val) => {
+                format!("D{}\n", val).into()
+            },
+            SerialSenderMessage::ChangeCarrierFreq(freq) => {
+                let mut buf = vec![];
+                buf.write_u16::<BigEndian>(*freq).unwrap();
+                vec!['F' as u8, buf[0], buf[1], '\n' as u8]
+            },
+            SerialSenderMessage::ChangeMotorPWM(val) => {
+                format!("M{}\n", val).into()
+            },
+            SerialSenderMessage::ChangeRepetitionCounter(val) => {
+                let mut buf = vec![];
+                buf.write_u16::<BigEndian>(*val).unwrap();
+                vec!['R' as u8, buf[0], buf[1], '\n' as u8]
+            },
+            SerialSenderMessage::GetStatus(serial_status_request) => {
+                match *serial_status_request {
+                    SerialStatusRequest::BatteryVoltage => {"Sv\n".to_string().into()},
+                    SerialStatusRequest::UltrasoneDistance => {"Sd\n".to_string().into()},
+                }
+            },
+            _ => {vec![]},
+        }
+    }
+}
+
+/*
 impl ToString for SerialSenderMessage {
     fn to_string(&self) -> String {
         match self {
@@ -134,3 +178,4 @@ impl ToString for SerialSenderMessage {
         }
     }
 }
+*/

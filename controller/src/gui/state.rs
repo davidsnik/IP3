@@ -1,6 +1,10 @@
 use std::ops::Index;
 use std::str::FromStr;
 
+use crate::constants::MANUAL_DRIVING_BACKWARD_PWM;
+use crate::constants::MANUAL_DRIVING_FORWARD_PWM;
+use crate::constants::MANUAL_DRIVING_LEFT_PWM;
+use crate::constants::MANUAL_DRIVING_RIGHT_PWM;
 use crate::localisation::localisation_subscriber;
 use crate::localisation::LocalisationMessage;
 use crate::microphone::microphone_subscriber;
@@ -271,10 +275,10 @@ impl IcedState {
                                         if !self.keys_down.contains(&c) {
                                             //println!("{}", c.as_str());
                                             match c.as_str() {
-                                                "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(165)).await.unwrap();});},
-                                                "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(200)).await.unwrap();});},
-                                                "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(135)).await.unwrap();});},
-                                                "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(100)).await.unwrap();});},
+                                                "w" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(MANUAL_DRIVING_FORWARD_PWM)).await.unwrap();});},
+                                                "a" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(MANUAL_DRIVING_LEFT_PWM)).await.unwrap();});},
+                                                "s" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeMotorPWM(MANUAL_DRIVING_BACKWARD_PWM)).await.unwrap();});},
+                                                "d" => {tokio::task::spawn(async move {serial_sender.send(SerialSenderMessage::ChangeDirectionPWM(MANUAL_DRIVING_RIGHT_PWM)).await.unwrap();});},
                                                 _ => {},
                                             }
                                             self.keys_down.push(c);

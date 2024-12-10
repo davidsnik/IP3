@@ -9,7 +9,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_MIN_FILTERED_CHANNEL_PEAK, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::microphone::MicrophonesData;
@@ -100,6 +100,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
 
+    'microphone_worker:
         loop {
             let stream_state = stream.is_active();
             if let Err(errmsg) = stream_state {
@@ -141,6 +142,13 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
 
                     if localisation_sender.is_none() {
                         continue;
+                    }
+
+                    for channel in received.data.iter() {
+                        let abs_max = channel.iter().max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap(); // assume unwrap is fine due to channels being already guaranteed non empty in stream
+                        if *abs_max < MICROPHONE_MIN_FILTERED_CHANNEL_PEAK {
+                            continue 'microphone_worker;
+                        }
                     }
 
                     if let Err(errmsg) = localisation_sender.as_mut().unwrap().send(LocalisationMessage::ReceivedMicrophoneData(received)).await {

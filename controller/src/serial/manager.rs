@@ -3,7 +3,7 @@ use std::{str::FromStr, time::Duration};
 
 use super::message::{SerialSenderMessage, SerialReceiverMessage};
 use tokio::{sync::mpsc::{self, Receiver, Sender}, task::{self, JoinHandle}, time::{self, sleep}};
-use crate::{constants::{SERIAL_MANAGER_CHANNEL_SIZE, SERIAL_RECV_INTERVAL, ULTRASONE_REQUEST_INTERVAL, VOLTAGE_REQUEST_INTERVAL}, serial::SerialStatusRequest};
+use crate::{constants::{SERIAL_MANAGER_CHANNEL_SIZE, SERIAL_RECV_INTERVAL, SERIAL_REQUEST_MIN_INTERVAL, ULTRASONE_REQUEST_INTERVAL, VOLTAGE_REQUEST_INTERVAL}, serial::SerialStatusRequest};
 
 
 #[derive(Debug, Default)]
@@ -74,6 +74,7 @@ impl SerialPortManager {
             let mut recv_interval = time::interval(Duration::from_millis(SERIAL_RECV_INTERVAL));
             let mut request_ultrasone_interval = time::interval(Duration::from_millis(ULTRASONE_REQUEST_INTERVAL));
             let mut request_voltage_interval = time::interval(Duration::from_millis(VOLTAGE_REQUEST_INTERVAL));
+            let mut request_min_interval = time::interval(Duration::from_millis(SERIAL_REQUEST_MIN_INTERVAL));
 
             let mut recv_buff = vec![0; 1000];                
             let mut prev_remaining_len: usize = 0;
@@ -86,8 +87,10 @@ impl SerialPortManager {
                         let res = serialport_connection.read(&mut recv_buff[prev_remaining_len..]);
 
                         if let Err(errmsg) = res {
-                            println!("Error occured while attempting to receive serialport message: {}", errmsg);
-                            break;
+                            // TODO fix error handling
+                            //println!("Error occured while attempting to receive serialport message: {}", errmsg);
+                            //break;
+                            continue;
                         }
 
                         let res = res.unwrap();
@@ -107,8 +110,8 @@ impl SerialPortManager {
                         let received_bytes = &recv_buff[..read_len];
 
                         let mut last_eot_i = None;
-                        for (i, b) in received_bytes.iter().enumerate().rev() {
-                            if *b == END_OF_TRANSMISSION_CODE {
+                        for (i, &b) in received_bytes.iter().enumerate().rev() {
+                            if b == END_OF_TRANSMISSION_CODE {
                                 last_eot_i = Some(i);
                                 break;
                             }
@@ -120,8 +123,8 @@ impl SerialPortManager {
                         }
                         let transmissions_len = last_eot_i.unwrap() + 1;
 
-                        for transmission in (&received_bytes[..transmissions_len]).split(|b| *b == END_OF_TRANSMISSION_CODE).filter(|t| t.len() != 0) {
-                            for msg in transmission.split(|b| *b == NEWLINE_CODE)
+                        for transmission in (&recv_buff[..transmissions_len]).split(|&b| b == END_OF_TRANSMISSION_CODE).filter(|t| t.len() != 0) {
+                            for msg in transmission.split(|&b| b == NEWLINE_CODE)
                                 .filter_map(|m| {if m.len() == 0 {None} else {Some(String::from_utf8(m.to_vec()))}})
                                 .filter_map(|s| {if let Err(errmsg) = s {println!("Failed to parse received msg to utf8: {}", errmsg); None} else {Some(s.unwrap())}})
                                 .map(|s| (SerialReceiverMessage::from_str(&s), s))
@@ -144,8 +147,8 @@ impl SerialPortManager {
                     }
                     msg = serial_sender_rx.recv() => {
                         if let Some(msg) = msg {
-                            if let Err(errmsg) = serialport_connection.write(msg.to_string().as_bytes()) {
-                                println!("Serialport connection write_all call was interrupted: {}", errmsg);
+                            if let Err(errmsg) = serialport_connection.write(&msg.to_bytes()) {
+                                println!("Serialport connection write call was interrupted: {}", errmsg);
                                 break;
                             }
                         } else {
@@ -153,14 +156,16 @@ impl SerialPortManager {
                         }
                     }
                     _ = request_ultrasone_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.write(SerialSenderMessage::GetStatus(SerialStatusRequest::UltrasoneDistance).to_string().as_bytes()) {
-                            println!("Serialport connection write_all call was interrupted: {}", errmsg);
+                        request_min_interval.tick().await;
+                        if let Err(errmsg) = serialport_connection.write(&SerialSenderMessage::GetStatus(SerialStatusRequest::UltrasoneDistance).to_bytes()) {
+                            println!("Serialport connection write call was interrupted: {}", errmsg);
                             break;
                         }
                     }
                     _ = request_voltage_interval.tick() => {
-                        if let Err(errmsg) = serialport_connection.write(SerialSenderMessage::GetStatus(SerialStatusRequest::BatteryVoltage).to_string().as_bytes()) {
-                            println!("Serialport connection write_all call was interrupted: {}", errmsg);
+                        request_min_interval.tick().await;
+                        if let Err(errmsg) = serialport_connection.write(&SerialSenderMessage::GetStatus(SerialStatusRequest::BatteryVoltage).to_bytes()) {
+                            println!("Serialport connection write call was interrupted: {}", errmsg);
                             break;
                         }
                     }

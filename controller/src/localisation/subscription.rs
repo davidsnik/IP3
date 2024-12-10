@@ -10,7 +10,7 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, LOCALISER_MAXIMUM_ERROR, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 use crate::localisation::location::Location;
@@ -54,6 +54,11 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                 },
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
                     let location = deconvolution_localiser.solve(&microphone_data);
+
+                    if location.error > LOCALISER_MAXIMUM_ERROR {
+                        continue;
+                    }
+
                     if let Some(steering_sender_unwrapped) = steering_sender.as_mut() {
                         if let Err(err) = steering_sender_unwrapped.send(SteeringMessage::ReceivedNewLocation(location.clone())).await {
                             eprintln!("An error occurred whilst trying to send the new location to the steering module: {err}");
