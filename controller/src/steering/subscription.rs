@@ -6,12 +6,13 @@ use iced::{stream, window};
 use iced::{Center, Element, Fill, Subscription, Task};
 use iced::futures::channel::mpsc;
 use iced::futures::{SinkExt, Stream};
-use tokio::time::sleep;
+use tokio::time::{sleep, Instant};
 use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
+use csv::Writer;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 
@@ -33,6 +34,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         //let mut left_sensor = Vec::new();
         //let mut right_sensor = Vec::new();
 
+
+        let mut walltest_csv_writer = None;
+        let mut walltest_start_instant: Instant = Instant::now();
         loop {
             let received = receiver.next().await;
             if received.is_none() {
@@ -68,6 +72,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                 },
                 SteeringMessage::ChangedMode(mode_received) => {
                     sleep(Duration::from_secs(1)).await;
+                    walltest_start_instant = Instant::now();
+                    walltest_csv_writer = Some(Writer::from_path(WALL_TEST_OUTPUT_DIR.join("walltest_data.csv")).unwrap());
                     if let Mode::WallTest = mode_received {
                         println!("performing wall test");
                         if let Some(ss) = serial_sender.as_mut() {
@@ -84,7 +90,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     //println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
                 }
                 SteeringMessage::UltrasoneDataLeft(dist) | SteeringMessage::UltrasoneDataRight(dist) if (|| if let Mode::WallTest = mode {true} else {false})() => {
-                    println!("Ultrasone walltest: {}", dist);
+                    let elapsed_time = Instant::now() - walltest_start_instant;
+                    println!("Ultrasone walltest: dist = {} cm, time = {} ms", dist, elapsed_time.as_millis());
+                    walltest_csv_writer.as_mut().unwrap().write_record(&[format!("{}", dist), format!("{}", elapsed_time.as_millis())]).unwrap();
                     if dist < STEERING_WALL_TEST_MIN_SENSOR_VAL {
                         if let Some(ss) = serial_sender.as_mut() {
                             if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(135)).await  {

@@ -81,8 +81,6 @@ impl Localiser for DeconvolutionLocaliser {
             }
         }
         
-        let timer = Instant::now();
-
         let data = &microphones_data.data;
 
         // let mut index = 0;

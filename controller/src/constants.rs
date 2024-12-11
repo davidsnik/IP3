@@ -37,7 +37,7 @@ pub const MANUAL_DRIVING_LEFT_PWM: u8 = 200;
 pub const MANUAL_DRIVING_RIGHT_PWM: u8 = 100;
 
 pub const BEACON_BIT_FREQ: u16 = 2000;
-pub const BEACON_AUDIO_CODE: u32 = 0b0001101101010111011101000101010111;
+pub const BEACON_AUDIO_CODE: u32 = 0xe0a996b3;
 pub const BEACON_CARRIER_FREQ: u16 = 7500;
 // repetition counter acts like freq. Double length repetition counter seems to double period
 // 25000 = 5sec => 5/25000 = 0.0002 sec/repcount
