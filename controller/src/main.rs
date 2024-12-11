@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 
-use constants::ARENA_HEIGHT;
+use constants::{ARENA_HEIGHT, MIC_RECORDING_OUTPUT_DIR, MIC_RECORDING_PULSELESS_OUTPUT_DIR};
 use constants::ARENA_WIDTH;
 use constants::MIC1_POS;
 use constants::MIC2_POS;
@@ -25,7 +25,7 @@ use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 
 fn main() {    
     //pa_list_audio_devices();
-    //pa_save_recordings(&Path::new("out"), 5, Duration::from_secs(10), 44100.0, 5, None);
+    //pa_save_recordings(&MIC_RECORDING_PULSELESS_OUTPUT_DIR, 5, Duration::from_secs(10), 44100.0, 5, None);
    
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)

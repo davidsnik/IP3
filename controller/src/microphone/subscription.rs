@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use iced::{Event, event};
 use iced::widget::{button, center, checkbox, text, Column};
 use iced::{stream, window};
@@ -9,12 +11,14 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_MIN_FILTERED_CHANNEL_PEAK, MICROPHONE_SAMPLE_FREQ, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS, MICROPHONE_CHANNEL_COUNT, MICROPHONE_DEVICE_NAME_PREFIX, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH, MICROPHONE_FRAMES_PER_CHANNEL_BUFFER, MICROPHONE_MIN_FILTERED_CHANNEL_PEAK, MICROPHONE_SAMPLE_FREQ, MIC_RECORDING_OUTPUT_DIR, MIC_RECORDING_PULSED_OUTPUT_DIR, PA_STREAM_CHANNEL_SIZE, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::microphone::MicrophonesData;
 use crate::serial::SerialSenderMessage;
 use crate::util::filter::filter_around_freq_in_place;
+use crate::util::plot::plot_vector;
+use crate::util::wav::channel_to_wav_file;
 use iced::futures::channel::mpsc::Sender;
 
 use super::MicrophoneMessage;
@@ -100,6 +104,8 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
 
+
+        let mut pulse_recording_count: usize = 0;
     'microphone_worker:
         loop {
             let stream_state = stream.is_active();
@@ -124,6 +130,9 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                             localisation_sender = Some(localisation_sender_received);
                         },
                         MicrophoneMessage::ChangedMode(mode_received) => {
+                            if let Mode::PulseRecording = mode_received {
+                                pulse_recording_count = 0;
+                            }
                             mode = mode_received;
                         }
                     }
@@ -135,20 +144,28 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         
                     let received = received.unwrap();
 
-                    match mode {
-                        Mode::Inactive | Mode::Manual | Mode::WallTest => {continue},
-                        Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
-                    }
-
-                    if localisation_sender.is_none() {
-                        continue;
-                    }
-
                     for channel in received.data.iter() {
                         let abs_max = channel.iter().max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap(); // assume unwrap is fine due to channels being already guaranteed non empty in stream
                         if *abs_max < MICROPHONE_MIN_FILTERED_CHANNEL_PEAK {
                             continue 'microphone_worker;
                         }
+                    }
+
+                    match mode {
+                        Mode::Inactive | Mode::Manual | Mode::WallTest => {continue},
+                        Mode::PulseRecording => {
+                            for (i, channel) in received.data.into_iter().enumerate() {
+                                channel_to_wav_file(&MIC_RECORDING_PULSED_OUTPUT_DIR.join(Path::new(&format!("recording_{}_mic_{}.wav", pulse_recording_count, i))), &channel, MICROPHONE_SAMPLE_FREQ as u32).unwrap();
+                                plot_vector(&channel, &MIC_RECORDING_PULSED_OUTPUT_DIR, format!("recording_{}_{}.png", pulse_recording_count, i).as_str(), "time", "amplitude", Some(MICROPHONE_SAMPLE_FREQ)).unwrap();
+                            }
+                            pulse_recording_count += 1;
+                            continue;
+                        },
+                        Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
+                    }
+
+                    if localisation_sender.is_none() {
+                        continue;
                     }
 
                     if let Err(errmsg) = localisation_sender.as_mut().unwrap().send(LocalisationMessage::ReceivedMicrophoneData(received)).await {

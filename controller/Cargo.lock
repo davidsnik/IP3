@@ -607,6 +607,7 @@ dependencies = [
  "hound",
  "iced",
  "iced_futures",
+ "lazy_static",
  "levenberg-marquardt",
  "nalgebra",
  "plotters",

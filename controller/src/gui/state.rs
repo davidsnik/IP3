@@ -81,6 +81,7 @@ impl IcedState {
             button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
             button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
             button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
+            button("Perform pulse recording").on_press(IcedMessage::ChangedMode(Mode::PulseRecording)),
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
             row![
                 // TODO provide input fields
@@ -264,7 +265,7 @@ impl IcedState {
                         }
 
                         match self.mode {
-                            Mode::Manual | Mode::Localisation => {},
+                            Mode::Manual | Mode::PulseRecording | Mode::Localisation => {},
                             Mode::Inactive | Mode::WallTest | Mode::ChallengeA { target_coords: (_, _) } => {return Task::none();},
                         }
 

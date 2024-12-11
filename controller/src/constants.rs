@@ -1,3 +1,6 @@
+use std::{env, fs::create_dir, path::{Path, PathBuf}};
+use lazy_static::lazy_static;
+
 pub const SUBSCRIPTION_STREAM_CHANNEL_SIZE: usize = 10;
 pub const INTER_SUBSCRIPTION_CHANNEL_SIZE: usize = 10;
 pub const SERIAL_MANAGER_CHANNEL_SIZE: usize = 10;
@@ -53,3 +56,46 @@ pub const STEERING_WALL_TEST_MIN_SENSOR_VAL: u16 = 175;
 pub const STEERING_WALL_TEST_SPEED_FORWARD: u8 = 165;
 pub const STEERING_WALL_TEST_BRAKE_DURATION: u64 = 500; // ms
 pub const STEERING_ULTRASONE_BUFFER_SIZE : u8 = 5;
+
+lazy_static! {
+    pub static ref OUTPUT_DIR: PathBuf = {
+        let mut dir = env::current_dir().unwrap();
+        dir.push(Path::new("out"));
+        if !dir.is_dir() {
+            create_dir(&dir).unwrap();
+        }
+        dir
+    };
+    pub static ref WALL_TEST_OUTPUT_DIR: PathBuf = {
+        let mut dir = OUTPUT_DIR.clone();
+        dir.push(Path::new("wall_test"));
+        if !dir.is_dir() {
+            create_dir(&dir).unwrap();
+        }
+        dir
+    };
+    pub static ref MIC_RECORDING_OUTPUT_DIR: PathBuf = {
+        let mut dir = OUTPUT_DIR.clone();
+        dir.push(Path::new("mic_recordings"));
+        if !dir.is_dir() {
+            create_dir(&dir).unwrap();
+        }
+        dir
+    };
+    pub static ref MIC_RECORDING_PULSELESS_OUTPUT_DIR: PathBuf = {
+        let mut dir = MIC_RECORDING_OUTPUT_DIR.clone();
+        dir.push(Path::new("pulseless"));
+        if !dir.is_dir() {
+            create_dir(&dir).unwrap();
+        }
+        dir
+    };
+    pub static ref MIC_RECORDING_PULSED_OUTPUT_DIR: PathBuf = {
+        let mut dir = MIC_RECORDING_OUTPUT_DIR.clone();
+        dir.push(Path::new("pulsed"));
+        if !dir.is_dir() {
+            create_dir(&dir).unwrap();
+        }
+        dir
+    };
+}

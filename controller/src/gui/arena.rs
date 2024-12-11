@@ -58,7 +58,7 @@ impl<Message> canvas::Program<Message> for Arena {
         draw_mic(Point {x: (self.mic5_pos.0/self.arena_width)*bounds.width, y: (self.mic5_pos.1/self.arena_height)*bounds.height}, 5);
 
         match self.mode {
-            Mode::Inactive | Mode::Manual | Mode::WallTest => {},
+            Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording => {},
             Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
                 if let Some(loc) = &self.localiser_location {
                     let pos = (loc.position.0 as f32, loc.position.1 as f32);

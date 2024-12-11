@@ -80,7 +80,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                                         SerialSenderMessage::EnableAudio(false)
                                     ]
                                 },
-                                Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
+                                Mode::PulseRecording | Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
                                     vec![
                                         SerialSenderMessage::ChangeDirectionPWM(150),
                                         SerialSenderMessage::ChangeMotorPWM(150),
