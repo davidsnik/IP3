@@ -96,7 +96,7 @@ impl CarModel {
                 let mut net_distance_x = radius * radians.cos() - radius;
                 let mut net_distance_y = radius * radians.sin();
 
-                net_distance = (net_distance_x**2 + net_distance_y**2)**0.5;
+                net_distance = (net_distance_x.pow(2.0) + net_distance_y.pow(2.0)).pow(0.5);
             }
     
         self.driving_angle = self.driving_angle + radians;
@@ -109,6 +109,9 @@ impl CarModel {
             self.last_localisation_accepted = instant_now;
             self.x = Location.position.0;
             self.y = Location.position.1;
+            if self.steering_angle < (5 * (pi/180)){
+                //self.driving_angle = ;
+            }
         }
 
     }
@@ -129,7 +132,7 @@ impl CarModel {
         
         dot_product = unit_car[0]*target_coords[0] + unit_car[1]*target_coords[1];
 
-        add_length = 1 + (target_coords[0]**2 + target_coords[1]**2)**0.5;
+        add_length = 1 + (target_coords[0].pow(2.0) + target_coords[1].pow(2.0)).pow(0.5);
 
         net_angle = acos(dot_product/add_length);
 
@@ -138,7 +141,7 @@ impl CarModel {
         car_to_object[0] = target_coords[0] - self.x;
         car_to_object[1] = target_coords[1] - self.y;
 
-        distance_to_object = (car_to_object[0]**2 + car_to_object[1]**2)**0.5;
+        distance_to_object = (car_to_object[0].pow(2) + car_to_object[1].pow(2)).pow(0.5);
 
         raw_speed = 150 + (distance_to_object*BREAKING);
 
