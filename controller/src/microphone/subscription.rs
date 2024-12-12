@@ -144,8 +144,11 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
         
                     let received = received.unwrap();
 
+                    let mut i = 1;
                     for channel in received.data.iter() {
                         let abs_max = channel.iter().max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap(); // assume unwrap is fine due to channels being already guaranteed non empty in stream
+                        println!("{} {}", i, abs_max);
+                        i += 1;
                         if *abs_max < MICROPHONE_MIN_FILTERED_CHANNEL_PEAK {
                             continue 'microphone_worker;
                         }
@@ -156,7 +159,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                         Mode::PulseRecording => {
                             for (i, channel) in received.data.into_iter().enumerate() {
                                 channel_to_wav_file(&MIC_RECORDING_PULSED_OUTPUT_DIR.join(Path::new(&format!("recording_{}_mic_{}.wav", pulse_recording_count, i))), &channel, MICROPHONE_SAMPLE_FREQ as u32).unwrap();
-                                plot_vector(&channel, &MIC_RECORDING_PULSED_OUTPUT_DIR, format!("recording_{}_{}.png", pulse_recording_count, i).as_str(), "time", "amplitude", Some(MICROPHONE_SAMPLE_FREQ)).unwrap();
+                                plot_vector(&channel, &MIC_RECORDING_PULSED_OUTPUT_DIR.join(Path::new(&format!("recording_{}_mic_{}.png", pulse_recording_count, i))), format!("recording {} mic {}", pulse_recording_count, i).as_str(), "time", "amplitude", Some(MICROPHONE_SAMPLE_FREQ)).unwrap();
                             }
                             pulse_recording_count += 1;
                             continue;
