@@ -35,8 +35,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let mut mode = Mode::default();
         //let mut left_sensor = Vec::new();
         //let mut right_sensor = Vec::new();
-        let mut car_model_interval = interval(Duration::from_millis(STEERING_CAR_MODEL_UPDATE_INTERVAL));
-        let mut car_model = CarModel::from_location(Location::from_x_y_and_error(START_LOCATION_X, START_LOCATION_Y, 0.0));
+        //let mut car_model_interval = interval(Duration::from_millis(STEERING_CAR_MODEL_UPDATE_INTERVAL));
+        //let mut car_model = CarModel::from_location(Location::from_x_y_and_error(START_LOCATION_X, START_LOCATION_Y, 0.0));
 
         loop {
 

@@ -1,4 +1,4 @@
-mod message;
+/*mod message;
 mod subscription;
 
 pub use message::SteeringMessage;
@@ -17,8 +17,8 @@ use crate::localisation::location::Location;
 const ACCEL_CONSTANT_A: f64 = 1.0;
 const ACCEL_CONSTANT_B: f64 = 1.0;
 const LENGTH_BETWEEN_AXIS: f64 = 34.0;
-const ERROR_CONSTANT_A: f64 = 0.1;
-const ERROR_CONSTANT_B: f64 = 0.1;
+const ERROR_CONSTANT_A: f64 = 0.01;
+const ERROR_CONSTANT_B: f64 = 0.001;
 const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 1.0;
 const AGRESSIVE: f64 = 1.0;
 const BREAKING: f64 = 0.02;
@@ -161,4 +161,4 @@ impl CarModel {
     
 
 }
-
+*/
