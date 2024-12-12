@@ -610,6 +610,7 @@ dependencies = [
  "iced_futures",
  "lazy_static",
  "levenberg-marquardt",
+ "libm",
  "nalgebra",
  "plotters",
  "portaudio",
