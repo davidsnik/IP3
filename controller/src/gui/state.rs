@@ -49,10 +49,19 @@ pub struct IcedState {
 
     pub mode: Mode,
 
+    pub challenge_a_content: String,
     pub challenge_a_fields: (f64, f64),
+
+    pub challenge_b_content: String,
     pub challenge_b_fields: ((f64, f64), (f64, f64)),
+
+    pub challenge_c_content: String,
     pub challenge_c_fields: (f64, f64),
+
+    pub challenge_d_content: String,
     pub challenge_d_fields: (f64, f64),
+
+    pub free_challenge_content: String,
     pub free_challenge_fields: Vec<(f64, f64)>,
 
     pub keys_down: Vec<SmolStr>,
@@ -89,25 +98,25 @@ impl IcedState {
             button("Perform pulse recording").on_press(IcedMessage::ChangedMode(Mode::PulseRecording)),
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
             container(column![
-                // TODO add input fields
+                text_input("Input coords format [x_float, y_float]", &self.challenge_a_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeA(s)).width(Length::Fixed(500.0)),
                 button("Set mode challenge A").on_press(IcedMessage::ChangedMode(Mode::ChallengeA { target_coords: self.challenge_a_fields })),
-            ]),
+            ]).padding(10),
             container(column![
-                // TODO add input fields
+                text_input("Input coords format [[x1_float, y1_float], [x2_float, y2_float]]", &self.challenge_b_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeB(s)).width(Length::Fixed(500.0)),
                 button("Set mode challenge B").on_press(IcedMessage::ChangedMode(Mode::ChallengeB { target_coords_a: self.challenge_b_fields.0, target_coords_b: self.challenge_b_fields.1 })),
-            ]),
+            ]).padding(10),
             container(column![
-                // TODO add input fields
+                text_input("Input coords format [x_float, y_float]", &self.challenge_c_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeC(s)).width(Length::Fixed(500.0)),
                 button("Set mode challenge C").on_press(IcedMessage::ChangedMode(Mode::ChallengeC { target_coords: self.challenge_c_fields })),
-            ]),
+            ]).padding(10),
             container(column![
-                // TODO add input fields
+                text_input("Input coords format [x_float, y_float]", &self.challenge_d_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeD(s)).width(Length::Fixed(500.0)),
                 button("Set mode challenge D").on_press(IcedMessage::ChangedMode(Mode::ChallengeD { target_coords: self.challenge_d_fields })),
-            ]),
+            ]).padding(10),
             container(column![
-                // TODO add input fields
+                text_input("Input coords format [[x1_float, y1_float], ..., [xn_float, yn_float]]", &self.free_challenge_content).on_input(|s| IcedMessage::ContentUpdateFieldFreeChallenge(s)).width(Length::Fixed(500.0)),
                 button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode(Mode::FreeChallenge { target_coords: self.free_challenge_fields.clone() })),
-            ]),
+            ]).padding(10),
         ]).width(Length::Fill).into()
     }
 
@@ -232,6 +241,41 @@ impl IcedState {
                         println!("Failed to change mode of steering subscriber: {}", errmsg);
                     }                    
                 });
+
+                Task::none()
+            },
+            IcedMessage::ContentUpdateFieldChallengeA(s) => {
+                self.challenge_a_content = s;
+
+                // TODO
+
+                Task::none()
+            },
+            IcedMessage::ContentUpdateFieldChallengeB(s) => {
+                self.challenge_b_content = s;
+
+                // TODO
+
+                Task::none()
+            },
+            IcedMessage::ContentUpdateFieldChallengeC(s) => {
+                self.challenge_c_content = s;
+
+                // TODO
+
+                Task::none()
+            },
+            IcedMessage::ContentUpdateFieldChallengeD(s) => {
+                self.challenge_d_content = s;
+
+                // TODO
+
+                Task::none()
+            },
+            IcedMessage::ContentUpdateFieldFreeChallenge(s) => {
+                self.free_challenge_content = s;
+
+                // TODO
 
                 Task::none()
             },

@@ -14,6 +14,12 @@ pub enum IcedMessage {
     LocalisationServiceStarted(Sender<LocalisationMessage>),
     SteeringServiceStarted(Sender<SteeringMessage>),
 
+    ContentUpdateFieldChallengeA(String),
+    ContentUpdateFieldChallengeB(String),
+    ContentUpdateFieldChallengeC(String),
+    ContentUpdateFieldChallengeD(String),
+    ContentUpdateFieldFreeChallenge(String),
+
     ChangedMode(Mode),
     ChallengeDone,
 
