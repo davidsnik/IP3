@@ -82,12 +82,6 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                 let value = f64::from(*sample);
                 deinterleaved_buffers[index % (MICROPHONE_CHANNEL_COUNT as usize)].push(value as f64);
             }
-
-            let deinterleaved_buffers = if MICROPHONE_ENABLE_FILTERING {
-                deinterleaved_buffers.into_iter().map(|sig| filter_around_freq_in_place(sig, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH)).collect::<Vec<Vec<f64>>>()
-            } else {
-                deinterleaved_buffers
-            };
             
             let microphone_data = MicrophonesData::new(deinterleaved_buffers, MICROPHONE_CHANNEL_COUNT as usize, MICROPHONE_SAMPLE_FREQ as u32, vec![MIC1_POS, MIC2_POS, MIC3_POS, MIC4_POS, MIC5_POS]);
             if let Err(errmsg) = pa_stream_tx.blocking_send(microphone_data) {
@@ -185,7 +179,11 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                         continue;
                     }
 
-                    received.data = buffering_pulse_buffers.take().unwrap();
+                    received.data = if MICROPHONE_ENABLE_FILTERING {
+                        buffering_pulse_buffers.take().unwrap().into_iter().map(|sig| filter_around_freq_in_place(sig, MICROPHONE_SAMPLE_FREQ, MICROPHONE_FILTER_FREQ_CENTER, MICROPHONE_FILTER_FREQ_WIDTH)).collect()
+                    } else {
+                        buffering_pulse_buffers.take().unwrap().into_iter().collect()
+                    };
                     buffering_pulse_frame_count = 0;
                     pulse_cooldown_count = 0;
                     
