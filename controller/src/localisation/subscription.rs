@@ -10,12 +10,13 @@ use tokio::{task};
 use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, LOCALISER_MAXIMUM_ERROR, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, LOCALISER_MAXIMUM_ERROR, MICROPHONE_SAMPLE_FREQ, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 use crate::localisation::location::Location;
+use crate::microphone::MicrophonesData;
 use crate::steering::SteeringMessage;
-use crate::util::wav::samples_from_wav_file;
+use crate::util::wav::{samples_from_wav_file, wav_file_to_channel};
 use super::LocalisationMessage;
 
 fn localisation_worker() -> impl Stream<Item = IcedMessage> {
@@ -41,8 +42,8 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             let received = received.unwrap();
 
             // TODO: Include this and do not unwrap
-            let ref_mic_data_path = PathBuf::from("assets/recordings/reference_trimmed.wav");
-            let ref_mic_data = samples_from_wav_file(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!");
+            let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
+            let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);
             let deconvolution_localiser = DeconvolutionLocaliser::new(ref_mic_data, None);
             
             match received {
@@ -54,7 +55,6 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                 },
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
                     let location = deconvolution_localiser.solve(&microphone_data);
-
                     if location.error > LOCALISER_MAXIMUM_ERROR {
                         continue;
                     }

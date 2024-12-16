@@ -66,7 +66,7 @@ impl<Message> canvas::Program<Message> for Arena {
 
                     let center = Point { x: (pos.0/self.arena_width)*bounds.width, y: bounds.height - (pos.1/self.arena_height)*bounds.height };
 
-                    let err_circle = canvas::Path::circle(center, error*ppm);
+                    let err_circle = canvas::Path::circle(center, error.powf(0.25)*ppm);
                     frame.fill(&err_circle, Color::from_rgb8(255, 0, 0));
 
                     let car_circle = canvas::Path::circle(center, 0.1*ppm);

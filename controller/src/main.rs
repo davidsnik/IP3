@@ -7,11 +7,14 @@ mod steering;
 mod util;
 
 use byteorder::{BigEndian, WriteBytesExt};
+use util::correlate::{self, cross_correlate_signals};
+use util::plot::plot_vector;
+use util::wav::wav_file_to_channel;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 
-use constants::{ARENA_HEIGHT, MIC_RECORDING_OUTPUT_DIR, MIC_RECORDING_PULSELESS_OUTPUT_DIR};
+use constants::{ARENA_HEIGHT, MIC_RECORDING_OUTPUT_DIR, MIC_RECORDING_PULSED_OUTPUT_DIR, MIC_RECORDING_PULSELESS_OUTPUT_DIR};
 use constants::ARENA_WIDTH;
 use constants::MIC1_POS;
 use constants::MIC2_POS;
@@ -26,7 +29,17 @@ use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 fn main() {    
     //pa_list_audio_devices();
     //pa_save_recordings(&MIC_RECORDING_PULSELESS_OUTPUT_DIR, 5, Duration::from_secs(10), 44100.0, 5, None);
-   
+    
+    /*let recording = 0;
+    for i in 0..5 {
+        for j in 0..5 {
+            let (chan_a, _) = wav_file_to_channel(&MIC_RECORDING_PULSED_OUTPUT_DIR.join(Path::new(&format!("recording_{}_mic_{}.wav", recording, i)))).unwrap();
+            let (chan_b, _) = wav_file_to_channel(&MIC_RECORDING_PULSED_OUTPUT_DIR.join(Path::new(&format!("recording_{}_mic_{}.wav", recording, j)))).unwrap();
+            let correlation = cross_correlate_signals(&chan_a, &chan_b);
+            plot_vector(&correlation, &MIC_RECORDING_OUTPUT_DIR.join(Path::new("corellation")).join(Path::new(&format!("corellation_plot_{}_{}.png", i, j))), &format!("corellation plot {} {}", i, j), "n", "magnitude", None).unwrap();
+        }
+    }*/
+    
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)
     .exit_on_close_request(true)

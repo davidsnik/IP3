@@ -77,3 +77,11 @@ pub fn pa_save_recordings(output_dir_path: &Path, pa_device_index: u32, recordin
 
 
 }
+
+pub fn signal_energy(sig: &Vec<f64>) -> f64 {
+    let mut power = 0.0;
+    for x in sig {
+        power += x.powi(2);
+    }
+    return power;
+}

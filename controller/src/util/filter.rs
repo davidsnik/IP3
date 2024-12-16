@@ -27,5 +27,5 @@ pub fn filter_around_freq_in_place(signal: Vec<f64>, sample_freq: f64, filter_fr
 
     ifft.process(&mut signal);
 
-    return signal.into_iter().map(|z| z.abs()).collect();
+    return signal.into_iter().map(|z| z.re).collect();
 }
