@@ -47,15 +47,19 @@ impl<Message> canvas::Program<Message> for Arena {
 
         let ppm = if bounds.width < bounds.height {bounds.width/self.arena_width} else {bounds.height/self.arena_height}; // pixels per meter
 
+        let real_coords_to_pixel_coords = |x, y| -> Point {
+            Point {x: (x/self.arena_width)*bounds.width, y: bounds.height - (y/self.arena_height)*bounds.height}
+        };
+
         let mut draw_mic = |p: Point, n: u8| {
             let mic = canvas::Path::circle(p, 0.2*ppm);
             frame.fill(&mic, Color::BLACK);
         };
-        draw_mic(Point {x: (self.mic1_pos.0/self.arena_width)*bounds.width, y: (self.mic1_pos.1/self.arena_height)*bounds.height}, 1);
-        draw_mic(Point {x: (self.mic2_pos.0/self.arena_width)*bounds.width, y: (self.mic2_pos.1/self.arena_height)*bounds.height}, 2);
-        draw_mic(Point {x: (self.mic3_pos.0/self.arena_width)*bounds.width, y: (self.mic3_pos.1/self.arena_height)*bounds.height}, 3);
-        draw_mic(Point {x: (self.mic4_pos.0/self.arena_width)*bounds.width, y: (self.mic4_pos.1/self.arena_height)*bounds.height}, 4);
-        draw_mic(Point {x: (self.mic5_pos.0/self.arena_width)*bounds.width, y: (self.mic5_pos.1/self.arena_height)*bounds.height}, 5);
+        draw_mic(real_coords_to_pixel_coords(self.mic1_pos.0, self.mic1_pos.1), 1);
+        draw_mic(real_coords_to_pixel_coords(self.mic2_pos.0, self.mic2_pos.1), 2);
+        draw_mic(real_coords_to_pixel_coords(self.mic3_pos.0, self.mic3_pos.1), 3);
+        draw_mic(real_coords_to_pixel_coords(self.mic4_pos.0, self.mic4_pos.1), 4);
+        draw_mic(real_coords_to_pixel_coords(self.mic5_pos.0, self.mic5_pos.1), 5);
 
 
         let mut draw_checkpoint = |p: Point, n: u16| {
@@ -65,15 +69,15 @@ impl<Message> canvas::Program<Message> for Arena {
         match &self.mode {
             Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording | Mode::Localisation => {},
             Mode::ChallengeA { target_coords } | Mode::ChallengeC { target_coords } | Mode::ChallengeD { target_coords } => {
-                draw_checkpoint(Point {x: target_coords.0 as f32, y: target_coords.1 as f32}, 1);
+                draw_checkpoint(real_coords_to_pixel_coords(target_coords.0 as f32, target_coords.1 as f32), 1);
             },
             Mode::ChallengeB { target_coords_a, target_coords_b } => {
-                draw_checkpoint(Point {x: target_coords_a.0 as f32, y: target_coords_a.1 as f32}, 1);
-                draw_checkpoint(Point {x: target_coords_b.0 as f32, y: target_coords_b.1 as f32}, 1);
+                draw_checkpoint(real_coords_to_pixel_coords(target_coords_a.0 as f32, target_coords_a.1 as f32), 1);
+                draw_checkpoint(real_coords_to_pixel_coords(target_coords_b.0 as f32, target_coords_b.1 as f32), 2);
             },
             Mode::FreeChallenge { target_coords } => {
                 for (i, coords) in target_coords.iter().enumerate() {
-                    draw_checkpoint(Point {x: coords.0 as f32, y: coords.1 as f32}, (i+1) as u16);
+                    draw_checkpoint(real_coords_to_pixel_coords(coords.0 as f32, coords.1 as f32), (i+1) as u16);
                 }
             }
         }
@@ -86,7 +90,7 @@ impl<Message> canvas::Program<Message> for Arena {
                     let pos = (loc.position.0 as f32, loc.position.1 as f32);
                     let error = loc.error as f32;
 
-                    let center = Point { x: (pos.0/self.arena_width)*bounds.width, y: bounds.height - (pos.1/self.arena_height)*bounds.height };
+                    let center = real_coords_to_pixel_coords(pos.0, pos.1);
 
                     let err_circle = canvas::Path::circle(center, error.powf(0.25)*ppm);
                     frame.fill(&err_circle, Color::from_rgb8(255, 0, 0));
