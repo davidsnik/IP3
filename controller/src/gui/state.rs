@@ -18,6 +18,7 @@ use super::arena::Arena;
 use super::message::IcedMessage;
 use super::Mode;
 
+use iced::widget::scrollable;
 use iced::widget::text_input;
 use iced::widget::text;
 use iced::futures::SinkExt;
@@ -49,6 +50,10 @@ pub struct IcedState {
     pub mode: Mode,
 
     pub challenge_a_fields: (f64, f64),
+    pub challenge_b_fields: ((f64, f64), (f64, f64)),
+    pub challenge_c_fields: (f64, f64),
+    pub challenge_d_fields: (f64, f64),
+    pub free_challenge_fields: Vec<(f64, f64)>,
 
     pub keys_down: Vec<SmolStr>,
 }
@@ -73,8 +78,8 @@ impl IcedState {
         Subscription::batch(subscriptions)
     }
 
-    pub fn view(&self) -> Column<IcedMessage> {
-        column![
+    pub fn view(&self) -> Element<IcedMessage> {
+        scrollable(column![
             text(format!("Current Mode: {}", self.mode)),
             text(format!("Location: {:#?}", self.arena.localiser_location)),
             canvas(&self.arena).height(500).width(500),
@@ -83,11 +88,27 @@ impl IcedState {
             button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
             button("Perform pulse recording").on_press(IcedMessage::ChangedMode(Mode::PulseRecording)),
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
-            row![
-                // TODO provide input fields
+            container(column![
+                // TODO add input fields
                 button("Set mode challenge A").on_press(IcedMessage::ChangedMode(Mode::ChallengeA { target_coords: self.challenge_a_fields })),
-            ],
-        ]
+            ]),
+            container(column![
+                // TODO add input fields
+                button("Set mode challenge B").on_press(IcedMessage::ChangedMode(Mode::ChallengeB { target_coords_a: self.challenge_b_fields.0, target_coords_b: self.challenge_b_fields.1 })),
+            ]),
+            container(column![
+                // TODO add input fields
+                button("Set mode challenge C").on_press(IcedMessage::ChangedMode(Mode::ChallengeC { target_coords: self.challenge_c_fields })),
+            ]),
+            container(column![
+                // TODO add input fields
+                button("Set mode challenge D").on_press(IcedMessage::ChangedMode(Mode::ChallengeD { target_coords: self.challenge_d_fields })),
+            ]),
+            container(column![
+                // TODO add input fields
+                button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode(Mode::FreeChallenge { target_coords: self.free_challenge_fields.clone() })),
+            ]),
+        ]).width(Length::Fill).into()
     }
 
     pub fn update(&mut self, message: IcedMessage) -> Task<IcedMessage> {
