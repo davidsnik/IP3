@@ -54,6 +54,36 @@ impl<Message> canvas::Program<Message> for Arena {
         let mut draw_mic = |p: Point, n: u8| {
             let mic = canvas::Path::circle(p, 0.2*ppm);
             frame.fill(&mic, Color::BLACK);
+
+            let mut text = canvas::Text::default();
+            text.content = format!("{}", n);
+            text.color = Color::from_rgb8(255, 255, 255);
+            text.position = p.clone();
+            text.position.x -= 0.05*ppm;
+            text.position.y -= 0.1*ppm;
+            match n {
+                1 => {
+                    text.position.x += 0.08*ppm;
+                    text.position.y -= 0.06*ppm;
+                },
+                2 => {
+                    text.position.x += 0.08*ppm;
+                    text.position.y += 0.06*ppm;
+                },
+                3 => {
+                    text.position.x -= 0.08*ppm;
+                    text.position.y += 0.06*ppm;
+                },
+                4 => {
+                    text.position.x -= 0.08*ppm;
+                    text.position.y -= 0.06*ppm;
+                },
+                5 => {
+                    text.position.x += 0.08*ppm;
+                },
+                _ => {}
+            }
+            frame.fill_text(text);
         };
         draw_mic(real_coords_to_pixel_coords(self.mic1_pos.0, self.mic1_pos.1), 1);
         draw_mic(real_coords_to_pixel_coords(self.mic2_pos.0, self.mic2_pos.1), 2);
@@ -65,6 +95,14 @@ impl<Message> canvas::Program<Message> for Arena {
         let mut draw_checkpoint = |p: Point, n: u16| {
             let checkpoint = canvas::Path::circle(p, 0.1*ppm);
             frame.fill(&checkpoint, Color::from_rgb8(255, 0, 255));
+
+            let mut text = canvas::Text::default();
+            text.content = format!("{}", n);
+            text.color = Color::from_rgb8(255, 255, 255);
+            text.position = p.clone();
+            text.position.x -= 0.05*ppm;
+            text.position.y -= 0.1*ppm;
+            frame.fill_text(text);
         };
         match &self.mode {
             Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording | Mode::Localisation => {},
