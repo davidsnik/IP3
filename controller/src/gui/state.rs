@@ -35,6 +35,8 @@ use iced::keyboard::Event as KeyboardEvent;
 use iced::keyboard::Key as KeyboardKey;
 use iced_futures::core::SmolStr;
 use iced_futures::futures::StreamExt;
+use serde::{Deserialize, Serialize};
+
 
 
 
@@ -247,35 +249,55 @@ impl IcedState {
             IcedMessage::ContentUpdateFieldChallengeA(s) => {
                 self.challenge_a_content = s;
 
-                // TODO
+                if self.challenge_a_content.len() == 0 {
+                    self.challenge_a_fields = (0.0, 0.0);
+                } else if let Ok(coords) = serde_json::from_str(&self.challenge_a_content) {
+                    self.challenge_a_fields = coords;
+                }
 
                 Task::none()
             },
             IcedMessage::ContentUpdateFieldChallengeB(s) => {
                 self.challenge_b_content = s;
 
-                // TODO
+                if self.challenge_b_content.len() == 0 {
+                    self.challenge_b_fields = ((0.0, 0.0), (0.0, 0.0));
+                } else if let Ok(coords) = serde_json::from_str(&self.challenge_b_content) {
+                    self.challenge_b_fields = coords;
+                }
 
                 Task::none()
             },
             IcedMessage::ContentUpdateFieldChallengeC(s) => {
                 self.challenge_c_content = s;
 
-                // TODO
+                if self.challenge_c_content.len() == 0 {
+                    self.challenge_c_fields = (0.0, 0.0);
+                } else if let Ok(coords) = serde_json::from_str(&self.challenge_c_content) {
+                    self.challenge_c_fields = coords;
+                }
 
                 Task::none()
             },
             IcedMessage::ContentUpdateFieldChallengeD(s) => {
                 self.challenge_d_content = s;
 
-                // TODO
+                if self.challenge_d_content.len() == 0 {
+                    self.challenge_d_fields = (0.0, 0.0);
+                } else if let Ok(coords) = serde_json::from_str(&self.challenge_d_content) {
+                    self.challenge_d_fields = coords;
+                }
 
                 Task::none()
             },
             IcedMessage::ContentUpdateFieldFreeChallenge(s) => {
                 self.free_challenge_content = s;
 
-                // TODO
+                if self.free_challenge_content.len() == 0 {
+                    self.free_challenge_fields = vec![];
+                } else if let Ok(coords) = serde_json::from_str(&self.free_challenge_content) {
+                    self.free_challenge_fields = coords;
+                }
 
                 Task::none()
             },

@@ -19,7 +19,7 @@ fn signal_accumulation(mut signal: u32) -> u32 {
 
 }
 
-async fn find_best_in_interval(start_index: u32, end_index: u32) -> [u32; 307990]{
+async fn find_best_in_interval(start_index: u32, end_index: u32) -> [u32; 307990] {
     let mut max: u32;
     let mut second_max: u32;
 
@@ -62,7 +62,7 @@ async fn find_best_in_interval(start_index: u32, end_index: u32) -> [u32; 307990
 // Note that this is not the optimised version
 // This does not split the interval up into multiple tasks
 // The version used for benchmarking is not included in this file
-async fn find_gold_code() -> u32{
+async fn find_gold_code() -> u32 {
     let results = find_best_in_interval(0, u32::MAX).await;
 
     let accumulations = results.iter().map(|&signal| signal_accumulation(signal)).collect::<Vec<u32>>();
