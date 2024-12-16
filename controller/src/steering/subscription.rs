@@ -15,6 +15,7 @@ use csv::Writer;
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
+use crate::steering::carmodel::CarModel;
 
 use super::SteeringMessage;
 
@@ -31,6 +32,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
 
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
         let mut mode = Mode::default();
+        
         //let mut left_sensor = Vec::new();
         //let mut right_sensor = Vec::new();
 
@@ -44,27 +46,6 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
             }
 
             let received = received.unwrap();
-
-            /*right_sensor.insert(right);
-            if right_sensor > STEERING_ULTRASONE_BUFFER_SIZE {
-                right_sensor.pop();
-            }
-            
-            left_sensor.sort();
-            right_sensor.sort();
-
-            let mut left_median = 0.0;
-            let mut right_median = 0.0;
-
-            if STEERING_ULTRASONE_BUFFER_SIZE % 2 == 0 {
-                left_median = Some((left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64 + left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64) / 2.0);
-                right_median = Some((right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64 + right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64) / 2.0);
-            } else {
-                left_median = Some(left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2] as f64);
-                right_median = Some(right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2] as f64);
-            }
-
-            let mut sensor_data = Vec::new(left_median, right_median);*/
 
             match received {
                 SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
