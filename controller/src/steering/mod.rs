@@ -1,4 +1,4 @@
-/*mod message;
+mod message;
 mod subscription;
 
 pub use message::SteeringMessage;
@@ -107,11 +107,18 @@ impl CarModel {
 
         else {
             self.last_localisation_accepted = instant_now;
+
+            if self.steering_angle < (5 * (f64::consts::PI/180)){
+                let mut unit_car = [Location.position.0 - self.x,Location.position.1 - self.y];
+                let car_distance = (unit_car[0].pow(2.0) + unit_car[1].pow(2.0)).pow(0.5);
+                unit_car = unit_car/car_distance;
+
+                self.driving_angle = acos(unit_car[1]);
+            }
+
             self.x = Location.position.0;
             self.y = Location.position.1;
-            if self.steering_angle < (5 * (pi/180)){
-                //self.driving_angle = ;
-            }
+
         }
 
     }
@@ -119,7 +126,6 @@ impl CarModel {
     pub fn driving(&mut self, new_location: Location) {
         let mut unit_car = [0.0,0.0];
         let mut dot_product = 0.0;
-        let mut add_length = 0.0;
         let mut net_angle = 0.0;
         let mut speed_distance = 0.0;
         let mut car_to_object = [0.0,0.0];
@@ -128,20 +134,20 @@ impl CarModel {
 
         unit_car[0] = cos(self.driving_angle);
         unit_car[1] = sin(self.driving_angle);
-    
-        
-        dot_product = unit_car[0]*target_coords[0] + unit_car[1]*target_coords[1];
-
-        add_length = 1 + (target_coords[0].pow(2.0) + target_coords[1].pow(2.0)).pow(0.5);
-
-        net_angle = acos(dot_product/add_length);
-
-        self.steering_angle = net_angle*AGRESSIVE;
 
         car_to_object[0] = target_coords[0] - self.x;
         car_to_object[1] = target_coords[1] - self.y;
 
         distance_to_object = (car_to_object[0].pow(2) + car_to_object[1].pow(2)).pow(0.5);
+
+        let car_to_object_unit = car_to_object/distance_to_object;
+
+        dot_product = car_to_object[0]*unit_car[0] + car_to_object[1]*unit_car[1];
+
+        net_angle = acos(dot_product);
+
+        self.steering_angle = net_angle*AGRESSIVE;
+        
 
         raw_speed = 150 + (distance_to_object*BREAKING);
 
@@ -161,4 +167,4 @@ impl CarModel {
     
 
 }
-*/
+
