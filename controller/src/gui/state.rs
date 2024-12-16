@@ -266,7 +266,10 @@ impl IcedState {
 
                         match self.mode {
                             Mode::Manual | Mode::PulseRecording | Mode::Localisation => {},
-                            Mode::Inactive | Mode::WallTest | Mode::ChallengeA { target_coords: (_, _) } => {return Task::none();},
+                            Mode::Inactive | Mode::WallTest | Mode::ChallengeA { target_coords: (_, _) } 
+                            | Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } 
+                            | Mode::ChallengeC { target_coords: _ } | Mode::ChallengeD { target_coords: _ } 
+                            | Mode::FreeChallenge { target_coords: _ } => {return Task::none();},
                         }
 
                         let mut serial_sender = self.serial_sender.as_ref().unwrap().clone();

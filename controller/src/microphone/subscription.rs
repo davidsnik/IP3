@@ -197,7 +197,8 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                             pulse_recording_count += 1;
                             continue;
                         },
-                        Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {},
+                        Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } | Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } 
+                        | Mode::ChallengeC { target_coords: _ } | Mode::ChallengeD { target_coords: _ } | Mode::FreeChallenge { target_coords: _ } => {},
                     }
 
                     if localisation_sender.is_none() {

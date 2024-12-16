@@ -57,9 +57,31 @@ impl<Message> canvas::Program<Message> for Arena {
         draw_mic(Point {x: (self.mic4_pos.0/self.arena_width)*bounds.width, y: (self.mic4_pos.1/self.arena_height)*bounds.height}, 4);
         draw_mic(Point {x: (self.mic5_pos.0/self.arena_width)*bounds.width, y: (self.mic5_pos.1/self.arena_height)*bounds.height}, 5);
 
+
+        let mut draw_checkpoint = |p: Point, n: u16| {
+            let checkpoint = canvas::Path::circle(p, 0.1*ppm);
+            frame.fill(&checkpoint, Color::from_rgb8(255, 0, 255));
+        };
+        match &self.mode {
+            Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording | Mode::Localisation => {},
+            Mode::ChallengeA { target_coords } | Mode::ChallengeC { target_coords } | Mode::ChallengeD { target_coords } => {
+                draw_checkpoint(Point {x: target_coords.0 as f32, y: target_coords.1 as f32}, 1);
+            },
+            Mode::ChallengeB { target_coords_a, target_coords_b } => {
+                draw_checkpoint(Point {x: target_coords_a.0 as f32, y: target_coords_a.1 as f32}, 1);
+                draw_checkpoint(Point {x: target_coords_b.0 as f32, y: target_coords_b.1 as f32}, 1);
+            },
+            Mode::FreeChallenge { target_coords } => {
+                for (i, coords) in target_coords.iter().enumerate() {
+                    draw_checkpoint(Point {x: coords.0 as f32, y: coords.1 as f32}, (i+1) as u16);
+                }
+            }
+        }
+
         match self.mode {
             Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording => {},
-            Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } => {
+            Mode::Localisation | Mode::ChallengeA { target_coords: (_, _) } | Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } 
+            | Mode::ChallengeC { target_coords: _ } | Mode::ChallengeD { target_coords: _ } | Mode::FreeChallenge { target_coords: _ } => {
                 if let Some(loc) = &self.localiser_location {
                     let pos = (loc.position.0 as f32, loc.position.1 as f32);
                     let error = loc.error as f32;
