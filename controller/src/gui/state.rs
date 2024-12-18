@@ -18,7 +18,7 @@ use super::arena::Arena;
 use super::message::IcedMessage;
 use super::Mode;
 
-use iced::widget::scrollable;
+use iced::widget::{pick_list, scrollable};
 use iced::widget::text_input;
 use iced::widget::text;
 use iced::futures::SinkExt;
@@ -36,9 +36,7 @@ use iced::keyboard::Key as KeyboardKey;
 use iced_futures::core::SmolStr;
 use iced_futures::futures::StreamExt;
 use serde::{Deserialize, Serialize};
-
-
-
+use crate::localisation::localisation_mode::LocalisationMode;
 
 #[derive(Debug, Default)]
 pub struct IcedState {
@@ -67,6 +65,8 @@ pub struct IcedState {
     pub free_challenge_fields: Vec<(f64, f64)>,
 
     pub keys_down: Vec<SmolStr>,
+
+    pub localisation_mode: Option<LocalisationMode>,
 }
 
 impl IcedState {
@@ -90,7 +90,8 @@ impl IcedState {
     }
 
     pub fn view(&self) -> Element<IcedMessage> {
-        scrollable(column![
+        scrollable(row![
+            column![
             text(format!("Current Mode: {}", self.mode)),
             text(format!("Location: {:#?}", self.arena.localiser_location)),
             canvas(&self.arena).height(500).width(500),
@@ -119,6 +120,8 @@ impl IcedState {
                 text_input("Input coords format [[x1_float, y1_float], ..., [xn_float, yn_float]]", &self.free_challenge_content).on_input(|s| IcedMessage::ContentUpdateFieldFreeChallenge(s)).width(Length::Fixed(500.0)),
                 button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode(Mode::FreeChallenge { target_coords: self.free_challenge_fields.clone() })),
             ]).padding(10),
+            ],
+            pick_list(&LocalisationMode::ALL[..], self.localisation_mode.clone(), IcedMessage::ChoseLocalisationMode).placeholder("Select localisation mode...")
         ]).width(Length::Fill).into()
     }
 
@@ -344,6 +347,17 @@ impl IcedState {
                 self.arena.localiser_location = Some(localiser_location);
                 Task::none()
             },
+            IcedMessage::ChoseLocalisationMode(localisation_mode) => {
+                self.localisation_mode = Some(localisation_mode.clone());
+                let localisation_sender = self.localisation_sender.clone();
+                let _localisation_mode_sender = tokio::task::spawn(async move {
+                if let Some(mut localisation_sender) = localisation_sender {
+                    if let Err(errmsg) = localisation_sender.send(LocalisationMessage::ChangedLocalisationMode(localisation_mode)).await {
+                        println!("Failed to send new localisation mode to localiser: {}", errmsg);
+                    }}
+                });
+                Task::none()
+            },
             IcedMessage::IcedEventOccured(iced_event) => {
                 match iced_event {
                     IcedEvent::Keyboard(keyboard_event) => {
@@ -404,7 +418,7 @@ impl IcedState {
                 }
                 Task::none()
             },
-
+            
             IcedMessage::Exit => window::get_latest().and_then(window::close),
         }
     }

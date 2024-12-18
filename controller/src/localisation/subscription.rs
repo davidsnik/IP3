@@ -12,7 +12,8 @@ use iced::futures::channel::mpsc::Sender;
 
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, LOCALISER_MAXIMUM_ERROR, MICROPHONE_SAMPLE_FREQ, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
-use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
+use crate::localisation::localisation_mode::LocalisationMode;
+use crate::localisation::localiser::{CorrelationDynamicRefLocaliser, CorrelationPairwiseLocaliser, CorrelationStaticRefLocaliser, Localiser};
 use crate::localisation::location::Location;
 use crate::microphone::MicrophonesData;
 use crate::steering::SteeringMessage;
@@ -32,6 +33,7 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
 
         let mut steering_sender: Option<Sender<SteeringMessage>> = None;
         let mut mode = Mode::default();
+        let mut localisation_mode: Option<LocalisationMode> = None;
 
         loop {
             let received = receiver.next().await;
@@ -40,11 +42,12 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             }
 
             let received = received.unwrap();
-
-            // TODO: Include this and do not unwrap
-            let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
-            let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);
-            let deconvolution_localiser = DeconvolutionLocaliser::new(ref_mic_data, None);
+            
+            // let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
+            // let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);
+            let mut static_ref_localiser = CorrelationStaticRefLocaliser::new(None);
+            let mut pairwise_localiser = CorrelationPairwiseLocaliser::new(None);
+            let mut dynamic_ref_localiser = CorrelationDynamicRefLocaliser::new(None);
             
             match received {
                 LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
@@ -53,8 +56,23 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                 LocalisationMessage::ChangedMode(mode_received) => {
                     mode = mode_received;
                 },
+                LocalisationMessage::ChangedLocalisationMode(new_localisation_mode) => {
+                    println!("received: {}", &new_localisation_mode);
+                    localisation_mode = Some(new_localisation_mode);
+                }
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
-                    let location = deconvolution_localiser.solve(&microphone_data);
+                    
+                    let location = match &localisation_mode {
+                        Some(mode) => {
+                            match mode {
+                                LocalisationMode::StaticRefCorrelation => {static_ref_localiser.solve(&microphone_data)},
+                                LocalisationMode::PairwiseCorrelation => {pairwise_localiser.solve(&microphone_data)},
+                                LocalisationMode::DynamicRefCorrelation => {dynamic_ref_localiser.solve(&microphone_data)},
+                            }
+                        },
+                        None => {continue;}
+                    };
+                    
                     if location.error > LOCALISER_MAXIMUM_ERROR {
                         continue;
                     }

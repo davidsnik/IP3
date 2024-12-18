@@ -23,7 +23,6 @@ use constants::MIC4_POS;
 use constants::MIC5_POS;
 use gui::IcedState;
 use util::mic::{pa_list_audio_devices, pa_save_recordings};
-use crate::localisation::localiser::{DeconvolutionLocaliser, Localiser};
 
 
 fn main() {    
