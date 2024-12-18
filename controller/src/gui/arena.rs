@@ -6,6 +6,7 @@ use iced::{Color, Rectangle, Renderer, Theme};
 
 use crate::constants::{ARENA_WIDTH, MIC1_POS};
 use crate::localisation::location::Location;
+use crate::steering::carmodel::CarModelDataFrame;
 
 use super::Mode;
 
@@ -25,10 +26,7 @@ pub struct Arena {
     pub mic5_pos: (f32, f32, f32),
 
     pub localiser_location: Option<Location>, // meters
-    pub orientation: Option<(f32, f32)>, // unit vector
-    pub velocity: Option<(f32, f32)>, // meters per second
-    pub acceleration: Option<(f32, f32)>, // meters per second^2
-    pub obstacles: Vec<(f32, f32)>, // meters]
+    pub car_model_data_frame: Option<CarModelDataFrame>,
 }
 
 impl<Message> canvas::Program<Message> for Arena {
@@ -139,6 +137,8 @@ impl<Message> canvas::Program<Message> for Arena {
             }
         }
 
+        // TODO render car model frame
+
         vec![frame.into_geometry()]
     }
 }
@@ -147,10 +147,7 @@ impl Arena {
     pub fn set_mode(&mut self, mode: Mode) {
         if let Mode::Inactive = &mode {
             self.localiser_location = None;
-            self.orientation = None;
-            self.velocity = None;
-            self.acceleration = None;
-            self.obstacles.truncate(0);
+            self.car_model_data_frame = None;
         }
         self.mode = mode;
     }

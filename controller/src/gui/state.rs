@@ -358,6 +358,10 @@ impl IcedState {
                 self.arena.localiser_location = Some(localiser_location);
                 Task::none()
             },
+            IcedMessage::UpdatedCarModelDataFrame(frame) => {
+                self.arena.car_model_data_frame = Some(frame);
+                Task::none()
+            },
             IcedMessage::ChoseLocalisationMode(localisation_mode) => {
                 self.localisation_mode = Some(localisation_mode.clone());
                 let localisation_sender = self.localisation_sender.clone();

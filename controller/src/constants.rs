@@ -7,8 +7,8 @@ pub const INTER_SUBSCRIPTION_CHANNEL_SIZE: usize = 10;
 pub const SERIAL_MANAGER_CHANNEL_SIZE: usize = 10;
 pub const PA_STREAM_CHANNEL_SIZE: usize = 10;
 
-pub const ARENA_WIDTH: f64 = 4.6; // meters
-pub const ARENA_HEIGHT: f64 = 4.6; // meters
+pub const ARENA_WIDTH: f64 = 4.595; // meters
+pub const ARENA_HEIGHT: f64 = 4.61; // meters
 
 pub const CAR_WIDTH: f64 = 0.417;
 pub const CAR_LENGTH: f64 = 0.518;
@@ -18,7 +18,7 @@ pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
 pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.6, 0.5);
 pub const MIC3_POS: (f64, f64, f64) = (4.6, 4.6, 0.5);
 pub const MIC4_POS: (f64, f64, f64) = (4.6, 0.0, 0.5);
-pub const MIC5_POS: (f64, f64, f64) = (0.0, 2.3, 0.8);
+pub const MIC5_POS: (f64, f64, f64) = (-0.225, 2.315, 0.79);
 
 pub const ULTRASONE_REQUEST_INTERVAL: u64 = 100; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 1000; // ms
@@ -26,7 +26,6 @@ pub const SERIAL_REQUEST_MIN_INTERVAL: u64 = 80; // ms
 pub const SERIAL_RECV_INTERVAL: u64 = 50; // ms
 
 pub const SPEED_OF_SOUND_THROUGH_AIR: f64 = 343.0; // m/s
-pub const LOCALISER_PADDING_ZEROS: usize = 20000;
 pub const LOCALISER_MAXIMUM_ERROR: f64 = 1.0;
 
 pub const SERIAL_PORT_PATH: &str = "/dev/rfcomm0";
@@ -39,7 +38,7 @@ pub const MANUAL_DRIVING_RIGHT_PWM: u8 = 100;
 
 pub const BEACON_BIT_FREQ: u16 = 2000;
 pub const BEACON_AUDIO_CODE: u32 = 0xe4a45197;
-pub const BEACON_CARRIER_FREQ: u16 = 7500;
+pub const BEACON_CARRIER_FREQ: u16 = 5500;
 // repetition counter acts like freq. Double length repetition counter seems to double period
 // 25000 = 5sec => 5/25000 = 0.0002 sec/repcount
 pub const BEACON_REPETITION_COUNTER: u16 = 750;
@@ -62,6 +61,8 @@ pub const MICROPHONE_RECORDING_PADDING_ZEROS: usize = 100;
 pub const STEERING_WALL_TEST_MIN_SENSOR_VAL: u16 = 180;
 pub const STEERING_WALL_TEST_SPEED_FORWARD: u8 = 165;
 pub const STEERING_WALL_TEST_BRAKE_DURATION: u64 = 500; // ms
+pub const STEERING_CAR_MODEL_BUFFER_LEN: usize = 10;
+pub const STEERING_CAR_STEERING_BUFFER_LEN: usize = 10;
 pub const STEERING_CAR_MODEL_INTERVAL: u64 = 25; // ms
 pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 

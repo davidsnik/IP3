@@ -16,6 +16,7 @@ use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_CAR_MODEL
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 use crate::steering::carmodel::CarModel;
+use crate::steering::carsteering::{CarSteering, CarSteeringMode};
 
 use super::SteeringMessage;
 
@@ -32,9 +33,10 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
 
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
         let mut mode = Mode::default();
+
+        let mut car_model: Option<CarModel> = None;
+        let mut car_steering: Option<CarSteering> = None;
         
-        //let mut left_sensor = Vec::new();
-        //let mut right_sensor = Vec::new();
         let mut car_model_interval = interval(Duration::from_millis(STEERING_CAR_MODEL_INTERVAL));
         let mut car_steering_interval = interval(Duration::from_millis(STEERING_CAR_STEERING_INTERVAL));
 
@@ -44,10 +46,32 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         loop {
             tokio::select! {
                 _ = car_model_interval.tick() => {
-                    // TODO
+                    if let Some(car_model) = &mut car_model {
+                        car_model.update();
+
+                        if let Some(frame) = car_model.get_latest_frame() {
+                            if let Err(errmsg) = output.send(IcedMessage::UpdatedCarModelDataFrame(frame)).await {
+                                println!("Failed to send message over output channel in steering worker stream {}", errmsg);
+                                println!("Steering worker exiting...");
+                                return;
+                            }
+                        }
+                    }
                 }
                 _ = car_steering_interval.tick() => {
-                    // TODO
+                    if car_model.is_none() {
+                        continue;
+                    }
+                    if let Some(car_steering) = &mut car_steering {
+                        for msg in car_steering.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames)).into_iter() {
+                            if let Some(ss) = serial_sender.as_mut() {
+                                if let Err(errmsg) = ss.send(msg).await  {
+                                    println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
+                                    serial_sender = None;
+                                }
+                            }
+                        }
+                    }
                 }
                 received = receiver.next() => {
                     if received.is_none() {
@@ -62,18 +86,51 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         },
                         SteeringMessage::ChangedMode(mode_received) => {
                             sleep(Duration::from_secs(1)).await;
-                            if let Mode::WallTest = mode_received {
-                                println!("performing wall test");
-                                walltest_start_instant = Instant::now();
-                                walltest_csv_writer = Some(Writer::from_path(WALL_TEST_OUTPUT_DIR.join(format!("walltest_data_{}.csv", wall_test_i))).unwrap());
-                                wall_test_i += 1;
-                                if let Some(ss) = serial_sender.as_mut() {
-                                    if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(STEERING_WALL_TEST_SPEED_FORWARD)).await  {
-                                        println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
-                                        serial_sender = None;
+                            match mode_received.clone() {
+                                Mode::Inactive => {
+                                    car_model = None;
+                                    car_steering = None;
+                                },
+                                Mode::Manual => {
+                                    car_model = Some(CarModel::default());
+                                },
+                                Mode::WallTest => {
+                                    println!("performing wall test");
+                                    walltest_start_instant = Instant::now();
+                                    walltest_csv_writer = Some(Writer::from_path(WALL_TEST_OUTPUT_DIR.join(format!("walltest_data_{}.csv", wall_test_i))).unwrap());
+                                    wall_test_i += 1;
+                                    if let Some(ss) = serial_sender.as_mut() {
+                                        if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(STEERING_WALL_TEST_SPEED_FORWARD)).await  {
+                                            println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
+                                            serial_sender = None;
+                                        }
                                     }
-                                }
-                            } 
+                                },
+                                Mode::PulseRecording => {},
+                                Mode::Localisation => {
+                                    car_model = Some(CarModel::default());
+                                },
+                                Mode::ChallengeA { target_coords } => {
+                                    car_model = Some(CarModel::default());
+                                    car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeA { target_coords }));
+                                },
+                                Mode::ChallengeB { target_coords_a, target_coords_b } => {
+                                    car_model = Some(CarModel::default());
+                                    car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeB { target_coords_a, target_coords_b }));
+                                },
+                                Mode::ChallengeC { target_coords } => {
+                                    car_model = Some(CarModel::default());
+                                    car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeC { target_coords }));
+                                },
+                                Mode::ChallengeD { target_coords } => {
+                                    car_model = Some(CarModel::default());
+                                    car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeD { target_coords }));
+                                },
+                                Mode::FreeChallenge { target_coords } => {
+                                    car_model = Some(CarModel::default());
+                                    car_steering = Some(CarSteering::new(CarSteeringMode::FreeChallenge { target_coords }));
+                                },
+                            }
                             mode = mode_received;
                         }
                         SteeringMessage::UltrasoneDataLeft(dist) | SteeringMessage::UltrasoneDataRight(dist) if (|| if let Mode::WallTest = mode {true} else {false})() => {
@@ -102,53 +159,57 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             }
                         },
                         SteeringMessage::SerialSendConfirmation(message) => {
-                            // TODO use this in car model to keep track of current steering/speed
+                            match message {
+                                SerialSenderMessage::ChangeMotorPWM(pwm) => {
+                                    if let Some(car_model) = &mut car_model {
+                                        car_model.set_wheel_pwm(pwm);
+                                    }
+                                    if let Some(car_steering) = &mut car_steering {
+                                        car_steering.set_wheel_pwm(pwm);
+                                    }
+                                },
+                                SerialSenderMessage::ChangeDirectionPWM(pwm) => {
+                                    if let Some(car_model) = &mut car_model {
+                                        car_model.set_steering_pwm(pwm);
+                                    }
+                                    if let Some(car_steering) = &mut car_steering {
+                                        car_steering.set_steering_pwm(pwm);
+                                    }
+                                },
+                                SerialSenderMessage::ReceivedSteeringSubscriptionSender(_) |
+                                SerialSenderMessage::ChangedMode(_) |
+                                SerialSenderMessage::EnableAudio(_) |
+                                SerialSenderMessage::ChangeBitFreq(_) |
+                                SerialSenderMessage::ChangeAudioCode(_) |
+                                SerialSenderMessage::ChangeCarrierFreq(_) |
+                                SerialSenderMessage::ChangeRepetitionCounter(_) |
+                                SerialSenderMessage::GetStatus(_) => {},
+                            }
                         },
                         SteeringMessage::ReceivedNewLocation(location) => {
-                            // TODO
-                            //println!("Estimate x: {}\n Estimate y: {}\n Error: {}", location.position.0, location.position.1, location.error)
-                        }
+                            if let Some(car_model) = &mut car_model {
+                                car_model.set_position(location.position);
+                            }
+                        },
                         SteeringMessage::VoltageData(volt) if (|| if let Mode::WallTest = mode {true} else {false})() => {
                             let elapsed_time = Instant::now() - walltest_start_instant;
                             println!("Ultrasone walltest: volt = {} v, time = {} ms", volt, elapsed_time.as_millis());
                             walltest_csv_writer.as_mut().unwrap().write_record(&["voltage".to_string(), format!("{:.4}", volt), format!("{}", elapsed_time.as_millis())]).unwrap();
                         },
                         SteeringMessage::UltrasoneDataLeft(dist) => {   
-                            /*left_sensor.insert(0, dist);
-                            if left_sensor > STEERING_ULTRASONE_BUFFER_SIZE {
-                                left_sensor.pop();
+                            if let Some(car_steering) = &mut car_steering {
+                                car_steering.set_ultrasone_left(dist);
                             }
-        
-                            left_sensor.sort();
-                            let mut left_median = 0.0;
-        
-                            if STEERING_ULTRASONE_BUFFER_SIZE % 2 == 0 {
-                                left_median = Some((left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64 + left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64) / 2.0);
-                            }
-                            else {
-                                left_median = Some(left_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2] as f64);
-                            }*/
-                            // TODO
                         },
                         SteeringMessage::UltrasoneDataRight(dist) => {
-                            /*right_sensor.insert(0, dist);
-                            if right_sensor > STEERING_ULTRASONE_BUFFER_SIZE {
-                                right_sensor.pop();
+                            if let Some(car_steering) = &mut car_steering {
+                                car_steering.set_ultrasone_right(dist);
                             }
-        
-                            right_sensor.sort();
-                            let mut left_median = 0.0;
-        
-                            if STEERING_ULTRASONE_BUFFER_SIZE % 2 == 0 {
-                                left_median = Some((right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64 + right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2 - 1] as f64) / 2.0);
-                            }
-                            else {
-                                left_median = Some(right_sensor[STEERING_ULTRASONE_BUFFER_SIZE / 2] as f64);
-                            }*/
-                            // TODO
                         },
                         SteeringMessage::VoltageData(voltage) => {
-                            // TODO
+                            if let Some(car_model) = &mut car_model {
+                                car_model.set_voltage(voltage);
+                            }
                         },
                     }
                 }

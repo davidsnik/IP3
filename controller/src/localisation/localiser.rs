@@ -73,8 +73,8 @@ impl Localiser for CorrelationStaticRefLocaliser {
 
         let (x, y, err) = lma_solver(constants, coefficients, self.previous_location.position);
 
-        println!("Static ref correlation:");
-        println!("x: {}, y: {}, err: {}", x, y, err);
+        //println!("Static ref correlation:");
+        //println!("x: {}, y: {}, err: {}", x, y, err);
 
         let location = Location::from_x_y_and_error(x, y, err);
         self.previous_location = location.clone();
@@ -140,8 +140,8 @@ impl Localiser for CorrelationPairwiseLocaliser {
 
         let (x, y, err) = lma_solver(constants, coefficients, self.previous_location.position);
 
-        println!("Pairwise correlation:");
-        println!("x: {}, y: {}, err: {}", x, y, err);
+        //println!("Pairwise correlation:");
+        //println!("x: {}, y: {}, err: {}", x, y, err);
 
         let location = Location::from_x_y_and_error(x, y, err);
         self.previous_location = location.clone();
@@ -227,18 +227,18 @@ impl Localiser for CorrelationDynamicRefLocaliser {
 
         let mut best_error = estimates[0].2;
         let mut best_index = 0;
-        println!("Dynamic ref correlation:");
-        println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
+        //println!("Dynamic ref correlation:");
+        //println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
 
         for (i, estimate) in estimates.iter().enumerate().skip(1) {
-            println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
+            //println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
             if estimate.2 < best_error {
                 best_error = estimate.2;
                 best_index = i;
             }
         }
 
-        println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+        //println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();

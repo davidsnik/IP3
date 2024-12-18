@@ -1,6 +1,7 @@
 mod message;
 mod subscription;
-mod carmodel;
+pub mod carmodel;
+pub mod carsteering;
 
 pub use message::SteeringMessage;
 pub use subscription::steering_subscriber;

@@ -1,8 +1,82 @@
 use tokio::time::Instant;
+use crate::constants::STEERING_CAR_MODEL_BUFFER_LEN;
 use crate::localisation::location::Location;
 use crate::gui::Mode;
 
 
+#[derive(Default, Debug, Clone)]
+pub struct CarModelDataFrame {
+    pub position: Option<(f64, f64)>, // m m
+    pub orientation: Option<f64>, // rad
+    pub speed: Option<f64>, // m/s
+}
+
+
+#[derive(Default, Debug, Clone)]
+pub struct CarModel {
+    pub latest_calculated_model_data_frames: Vec<(CarModelDataFrame, Instant)>,
+
+    latest_received_positions: Vec<((f64, f64), Instant)>,
+    latest_received_voltages: Vec<(f32, Instant)>,
+
+    latest_send_wheel_pwms: Vec<(u8, Instant)>,
+    latest_send_steering_pwms: Vec<(u8, Instant)>
+}
+
+
+impl CarModel {
+    pub fn update(&mut self) {
+        // TODO
+    }
+
+    pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
+        let len = self.latest_calculated_model_data_frames.len();
+        if len != 0 {
+            Some(self.latest_calculated_model_data_frames[len-1].0.clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn set_position(&mut self, position: (f64, f64)) {
+        let timestamped = (position, Instant::now());
+        if self.latest_received_positions.len() != STEERING_CAR_MODEL_BUFFER_LEN {
+            self.latest_received_positions.push(timestamped);
+        } else {
+            self.latest_received_positions.rotate_left(1);
+            self.latest_received_positions[STEERING_CAR_MODEL_BUFFER_LEN-1] = timestamped;
+        }
+    }
+    pub fn set_voltage(&mut self, voltage: f32) {
+        let timestamped = (voltage, Instant::now());
+        if self.latest_received_voltages.len() != STEERING_CAR_MODEL_BUFFER_LEN {
+            self.latest_received_voltages.push(timestamped);
+        } else {
+            self.latest_received_voltages.rotate_left(1);
+            self.latest_received_voltages[STEERING_CAR_MODEL_BUFFER_LEN-1] = timestamped;
+        }
+    }
+    pub fn set_wheel_pwm(&mut self, pwm: u8) {
+        let timestamped = (pwm, Instant::now());
+        if self.latest_send_wheel_pwms.len() != STEERING_CAR_MODEL_BUFFER_LEN {
+            self.latest_send_wheel_pwms.push(timestamped);
+        } else {
+            self.latest_send_wheel_pwms.rotate_left(1);
+            self.latest_send_wheel_pwms[STEERING_CAR_MODEL_BUFFER_LEN-1] = timestamped;
+        }
+    }
+    pub fn set_steering_pwm(&mut self, pwm: u8) {
+        let timestamped = (pwm, Instant::now());
+        if self.latest_send_steering_pwms.len() != STEERING_CAR_MODEL_BUFFER_LEN {
+            self.latest_send_steering_pwms.push(timestamped);
+        } else {
+            self.latest_send_steering_pwms.rotate_left(1);
+            self.latest_send_steering_pwms[STEERING_CAR_MODEL_BUFFER_LEN-1] = timestamped;
+        }
+    }
+}
+
+/*
 // TODO: Move these to the constants file
 const ACCEL_CONSTANT_A: f64 = 1.0;
 const ACCEL_CONSTANT_B: f64 = 1.0;
@@ -165,4 +239,5 @@ impl CarModel {
     
 
 }
+*/
 
