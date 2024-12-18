@@ -137,7 +137,7 @@ impl<Message> canvas::Program<Message> for Arena {
             }
         }
 
-        const UNIT_SPEED: f64 = 5.0;
+        const UNIT_SPEED: f64 = 1.5;
 
         let mut draw_model_pos = |(x, y): (f64, f64)| {
             let model_pos = canvas::Path::circle(real_coords_to_pixel_coords(x as f32, y as f32), 0.1*ppm);
