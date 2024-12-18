@@ -70,7 +70,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             mode = Mode::Inactive;
                             car_model = None;
                             car_steering = None;
-                            
+
                             if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
                                 println!("Failed to send message to iced state: {}", errmsg);
                                 break;
@@ -93,6 +93,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     }
         
                     let received = received.unwrap();
+
+                    // TODO when starting certail challenges add way to determine initial orientation before starting car model and such (by driving forward a little can it be implemented.)
         
                     match received {
                         SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
