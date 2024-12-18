@@ -36,6 +36,7 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
 
+    'serial_worker:
         loop {
             tokio::select! {
                 recv_msg = serial_manager.recv() => {
@@ -109,12 +110,17 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
 
                     for msg in msg_buf {
                         println!("Sending serial: {:?}", msg);
-                        if let Err(err) = serial_manager.send(msg).await {
+                        if let Err(err) = serial_manager.send(msg.clone()).await {
                             match err {
                                 SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
                                 SendError::SerialError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
                             }
-                            break;
+                            break 'serial_worker;
+                        } else if steering_sender.is_some() {
+                            if let Err(errmsg) = steering_sender.as_mut().unwrap().send(SteeringMessage::SerialSendConfirmation(msg)).await {
+                                println!("Failed to send message to steering subscription from serial subscription {}", errmsg);
+                                steering_sender = None;
+                            }
                         }
                     }
                 }

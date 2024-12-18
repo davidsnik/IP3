@@ -50,19 +50,19 @@ pub struct IcedState {
     pub mode: Mode,
 
     pub challenge_a_content: String,
-    pub challenge_a_fields: (f64, f64),
+    pub challenge_a_fields: Option<(f64, f64)>,
 
     pub challenge_b_content: String,
-    pub challenge_b_fields: ((f64, f64), (f64, f64)),
+    pub challenge_b_fields: Option<((f64, f64), (f64, f64))>,
 
     pub challenge_c_content: String,
-    pub challenge_c_fields: (f64, f64),
+    pub challenge_c_fields: Option<(f64, f64)>,
 
     pub challenge_d_content: String,
-    pub challenge_d_fields: (f64, f64),
+    pub challenge_d_fields: Option<(f64, f64)>,
 
     pub free_challenge_content: String,
-    pub free_challenge_fields: Vec<(f64, f64)>,
+    pub free_challenge_fields: Option<Vec<(f64, f64)>>,
 
     pub keys_down: Vec<SmolStr>,
 
@@ -95,6 +95,7 @@ impl IcedState {
             text(format!("Current Mode: {}", self.mode)),
             text(format!("Location: {:#?}", self.arena.localiser_location)),
             canvas(&self.arena).height(500).width(500),
+            button("Exit").on_press(IcedMessage::Exit),
             button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
             button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
             button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
@@ -102,23 +103,23 @@ impl IcedState {
             button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
             container(column![
                 text_input("Input coords format [x_float, y_float]", &self.challenge_a_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeA(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge A").on_press(IcedMessage::ChangedMode(Mode::ChallengeA { target_coords: self.challenge_a_fields })),
+                button("Set mode challenge A").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_a_fields) = self.challenge_a_fields {Mode::ChallengeA { target_coords: challenge_a_fields }} else {Mode::Inactive}})())),
             ]).padding(10),
             container(column![
                 text_input("Input coords format [[x1_float, y1_float], [x2_float, y2_float]]", &self.challenge_b_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeB(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge B").on_press(IcedMessage::ChangedMode(Mode::ChallengeB { target_coords_a: self.challenge_b_fields.0, target_coords_b: self.challenge_b_fields.1 })),
+                button("Set mode challenge B").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_b_fields) = self.challenge_b_fields {Mode::ChallengeB { target_coords_a: challenge_b_fields.0, target_coords_b: challenge_b_fields.1 }} else {Mode::Inactive}})())),
             ]).padding(10),
             container(column![
                 text_input("Input coords format [x_float, y_float]", &self.challenge_c_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeC(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge C").on_press(IcedMessage::ChangedMode(Mode::ChallengeC { target_coords: self.challenge_c_fields })),
+                button("Set mode challenge C").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_c_fields) = self.challenge_c_fields {Mode::ChallengeC { target_coords: challenge_c_fields }} else {Mode::Inactive}})())),
             ]).padding(10),
             container(column![
                 text_input("Input coords format [x_float, y_float]", &self.challenge_d_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeD(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge D").on_press(IcedMessage::ChangedMode(Mode::ChallengeD { target_coords: self.challenge_d_fields })),
+                button("Set mode challenge D").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_d_fields) = self.challenge_d_fields {Mode::ChallengeD { target_coords: challenge_d_fields }} else {Mode::Inactive}})())),
             ]).padding(10),
             container(column![
                 text_input("Input coords format [[x1_float, y1_float], ..., [xn_float, yn_float]]", &self.free_challenge_content).on_input(|s| IcedMessage::ContentUpdateFieldFreeChallenge(s)).width(Length::Fixed(500.0)),
-                button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode(Mode::FreeChallenge { target_coords: self.free_challenge_fields.clone() })),
+                button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode((|| {if let Some(free_challenge_fields) = &self.free_challenge_fields {Mode::FreeChallenge { target_coords: free_challenge_fields.clone() }} else {Mode::Inactive}})())),
             ]).padding(10),
             ],
             pick_list(&LocalisationMode::ALL[..], self.localisation_mode.clone(), IcedMessage::ChoseLocalisationMode).placeholder("Select localisation mode...")
@@ -253,9 +254,11 @@ impl IcedState {
                 self.challenge_a_content = s;
 
                 if self.challenge_a_content.len() == 0 {
-                    self.challenge_a_fields = (0.0, 0.0);
+                    self.challenge_a_fields = None;
                 } else if let Ok(coords) = serde_json::from_str(&self.challenge_a_content) {
-                    self.challenge_a_fields = coords;
+                    self.challenge_a_fields = Some(coords);
+                } else {
+                    self.challenge_a_fields = None;
                 }
 
                 Task::none()
@@ -264,9 +267,11 @@ impl IcedState {
                 self.challenge_b_content = s;
 
                 if self.challenge_b_content.len() == 0 {
-                    self.challenge_b_fields = ((0.0, 0.0), (0.0, 0.0));
+                    self.challenge_b_fields = None;
                 } else if let Ok(coords) = serde_json::from_str(&self.challenge_b_content) {
-                    self.challenge_b_fields = coords;
+                    self.challenge_b_fields = Some(coords);
+                } else {
+                    self.challenge_b_fields = None;
                 }
 
                 Task::none()
@@ -275,9 +280,11 @@ impl IcedState {
                 self.challenge_c_content = s;
 
                 if self.challenge_c_content.len() == 0 {
-                    self.challenge_c_fields = (0.0, 0.0);
+                    self.challenge_c_fields = None;
                 } else if let Ok(coords) = serde_json::from_str(&self.challenge_c_content) {
-                    self.challenge_c_fields = coords;
+                    self.challenge_c_fields = Some(coords);
+                } else {
+                    self.challenge_c_fields = None;
                 }
 
                 Task::none()
@@ -286,9 +293,11 @@ impl IcedState {
                 self.challenge_d_content = s;
 
                 if self.challenge_d_content.len() == 0 {
-                    self.challenge_d_fields = (0.0, 0.0);
+                    self.challenge_d_fields = None;
                 } else if let Ok(coords) = serde_json::from_str(&self.challenge_d_content) {
-                    self.challenge_d_fields = coords;
+                    self.challenge_d_fields = Some(coords);
+                } else {
+                    self.challenge_d_fields = None;
                 }
 
                 Task::none()
@@ -297,9 +306,11 @@ impl IcedState {
                 self.free_challenge_content = s;
 
                 if self.free_challenge_content.len() == 0 {
-                    self.free_challenge_fields = vec![];
+                    self.free_challenge_fields = None;
                 } else if let Ok(coords) = serde_json::from_str(&self.free_challenge_content) {
-                    self.free_challenge_fields = coords;
+                    self.free_challenge_fields = Some(coords);
+                } else {
+                    self.free_challenge_fields = None;
                 }
 
                 Task::none()
