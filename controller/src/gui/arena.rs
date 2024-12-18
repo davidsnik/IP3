@@ -137,7 +137,53 @@ impl<Message> canvas::Program<Message> for Arena {
             }
         }
 
-        // TODO render car model frame
+        const UNIT_SPEED: f64 = 5.0;
+
+        let mut draw_model_pos = |(x, y): (f64, f64)| {
+            let model_pos = canvas::Path::circle(real_coords_to_pixel_coords(x as f32, y as f32), 0.1*ppm);
+            frame.fill(&model_pos, Color::from_rgb8(0, 0, 255));
+        };
+
+        let mut draw_vector = |tail: Point, head: Point| {
+            // TODO
+        };
+
+        let mut draw_model_velocity = |(x, y): (f64, f64), orientation: f64, speed: f64| {
+            let speed_factor = speed/UNIT_SPEED;
+
+            let (x_norm, y_norm) = (orientation.cos(), orientation.sin());
+            let (x_scaled, y_scaled) = (speed_factor*x_norm, speed_factor*y_norm);
+
+            let vector_tail_pos = real_coords_to_pixel_coords(x as f32, y as f32);
+
+            let vector_head_pos_norm = real_coords_to_pixel_coords((x_norm + x) as f32, (y_norm + y) as f32);
+            let vector_head_pos_scaled = real_coords_to_pixel_coords((x_scaled + x) as f32, (y_scaled + y) as f32);
+            
+            draw_vector(vector_tail_pos, vector_head_pos_scaled);
+            draw_vector(vector_tail_pos, vector_head_pos_norm);
+        };
+
+        (|| {if let Some(model_data_frame) = &self.car_model_data_frame {
+            if model_data_frame.position.is_none() {
+                return;
+            }
+            let position = model_data_frame.position.unwrap();
+
+            draw_model_pos(position);
+            
+            if model_data_frame.orientation.is_none() {
+                return;
+            }
+            let orientation = model_data_frame.orientation.unwrap();
+
+            let speed = if model_data_frame.speed.is_none() {
+                UNIT_SPEED
+            } else {
+                model_data_frame.speed.unwrap()
+            };
+
+            draw_model_velocity(position, orientation, speed);
+        }})();
 
         vec![frame.into_geometry()]
     }
