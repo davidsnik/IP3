@@ -63,7 +63,15 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         continue;
                     }
                     if let Some(car_steering) = &mut car_steering {
-                        for msg in car_steering.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames)).into_iter() {
+                        let instructions = car_steering.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames));
+                        if instructions.is_none() {
+                            if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
+                                println!("Failed to send message to iced state: {}", errmsg);
+                                break;
+                            }
+                            continue;
+                        }
+                        for msg in instructions.unwrap().into_iter() {
                             if let Some(ss) = serial_sender.as_mut() {
                                 if let Err(errmsg) = ss.send(msg).await  {
                                     println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);

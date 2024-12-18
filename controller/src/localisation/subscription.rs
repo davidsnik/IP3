@@ -42,6 +42,17 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             }
 
             let received = received.unwrap();
+
+            match mode {
+                Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording => {continue;},
+                Mode::Localisation |
+                Mode::ChallengeA { target_coords: _ } |
+                Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } |
+                Mode::ChallengeC { target_coords: _ } |
+                Mode::ChallengeD { target_coords: _ } |
+                Mode::FreeChallenge { target_coords: _ } => {},
+
+            }
             
             // let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
             // let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);

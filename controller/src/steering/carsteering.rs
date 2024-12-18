@@ -45,9 +45,9 @@ impl CarSteering {
         }
     }
 
-    pub fn steer(&mut self, latest_model_frames: &Vec<(CarModelDataFrame, Instant)>) -> Vec<SerialSenderMessage> {
+    pub fn steer(&mut self, latest_model_frames: &Vec<(CarModelDataFrame, Instant)>) -> Option<Vec<SerialSenderMessage>> { // returns none if finished
         // TODO
-        Vec::new()
+        None
     }
 
     pub fn set_ultrasone_right(&mut self, dist: u16) {
