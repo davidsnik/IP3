@@ -62,7 +62,8 @@ pub const MICROPHONE_RECORDING_PADDING_ZEROS: usize = 100;
 pub const STEERING_WALL_TEST_MIN_SENSOR_VAL: u16 = 180;
 pub const STEERING_WALL_TEST_SPEED_FORWARD: u8 = 165;
 pub const STEERING_WALL_TEST_BRAKE_DURATION: u64 = 500; // ms
-pub const STEERING_ULTRASONE_BUFFER_SIZE : u8 = 5;
+pub const STEERING_CAR_MODEL_INTERVAL: u64 = 25; // ms
+pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 
 lazy_static! {
     pub static ref OUTPUT_DIR: PathBuf = {

@@ -10,6 +10,7 @@ pub enum SteeringMessage {
     ReceivedSerialSubscriptionSender(Sender<SerialSenderMessage>),
     ChangedMode(Mode),
 
+    SerialSendConfirmation(SerialSenderMessage),
     ReceivedNewLocation(Location),
     UltrasoneDataLeft(u16),
     UltrasoneDataRight(u16),
