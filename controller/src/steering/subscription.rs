@@ -12,7 +12,7 @@ use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 use csv::Writer;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_CAR_MODEL_INTERVAL, STEERING_CAR_STEERING_INTERVAL, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_CAR_MODEL_INTERVAL, STEERING_CAR_STEERING_INTERVAL, STEERING_WALL_TEST_AFTER_BREAK_DURATION, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 use crate::steering::carmodel::CarModel;
@@ -43,6 +43,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let mut wall_test_i: usize = 0;
         let mut walltest_csv_writer = None;
         let mut walltest_start_instant: Instant = Instant::now();
+        let mut walltest_breaking_start: Option<Instant> = None;
+        let mut walltest_has_breaked: bool = false;
         loop {
             tokio::select! {
                 _ = car_model_interval.tick() => {
@@ -62,9 +64,13 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     if car_model.is_none() {
                         continue;
                     }
-                    if let Some(car_steering) = &mut car_steering {
-                        let instructions = car_steering.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames));
+                    if let Some(cs) = &mut car_steering {
+                        let instructions = cs.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames));
                         if instructions.is_none() {
+                            mode = Mode::Inactive;
+                            car_model = None;
+                            car_steering = None;
+                            
                             if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
                                 println!("Failed to send message to iced state: {}", errmsg);
                                 break;
@@ -105,6 +111,8 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 Mode::WallTest => {
                                     println!("performing wall test");
                                     walltest_start_instant = Instant::now();
+                                    walltest_breaking_start = None;
+                                    walltest_has_breaked = false;
                                     walltest_csv_writer = Some(Writer::from_path(WALL_TEST_OUTPUT_DIR.join(format!("walltest_data_{}.csv", wall_test_i))).unwrap());
                                     wall_test_i += 1;
                                     if let Some(ss) = serial_sender.as_mut() {
@@ -145,23 +153,34 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             let elapsed_time = Instant::now() - walltest_start_instant;
                             println!("Ultrasone walltest: dist = {} cm, time = {} ms", dist, elapsed_time.as_millis());
                             walltest_csv_writer.as_mut().unwrap().write_record(&["ultrasone".to_string(), format!("{}", dist), format!("{}", elapsed_time.as_millis())]).unwrap();
-                            if dist < STEERING_WALL_TEST_MIN_SENSOR_VAL {
+                            if dist < STEERING_WALL_TEST_MIN_SENSOR_VAL && walltest_breaking_start.is_none() {
+                                walltest_breaking_start = Some(Instant::now());
                                 if let Some(ss) = serial_sender.as_mut() {
                                     if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(135)).await  {
                                         println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
                                         serial_sender = None;
                                         continue;
                                     }
-                                    sleep(Duration::from_millis(STEERING_WALL_TEST_BRAKE_DURATION)).await;
-                                    if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(150)).await  {
-                                        println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
-                                        serial_sender = None;
-                                        continue
+                                }
+                            } else if let Some(breaking_start) = walltest_breaking_start {
+                                let breaking_duration = Instant::now() - breaking_start;
+                                if !walltest_has_breaked && breaking_duration.as_millis() >= (STEERING_WALL_TEST_BRAKE_DURATION as u128) {
+                                    if let Some(ss) = serial_sender.as_mut() {
+                                        if let Err(errmsg) = ss.send(SerialSenderMessage::ChangeMotorPWM(150)).await  {
+                                            println!("Failed to send msg to serial subscriber from steering subscriber: {}", errmsg);
+                                            serial_sender = None;
+                                            continue
+                                        }
+                                        walltest_has_breaked = true;
                                     }
+                                }
+                                if walltest_has_breaked && breaking_duration.as_millis() >= ((STEERING_WALL_TEST_BRAKE_DURATION + STEERING_WALL_TEST_AFTER_BREAK_DURATION) as u128) {
                                     if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
                                         println!("Failed to send message to iced state: {}", errmsg);
                                         break;
                                     }
+                                    walltest_has_breaked = false;
+                                    walltest_breaking_start = None;
                                     mode = Mode::Inactive;
                                 }
                             }
