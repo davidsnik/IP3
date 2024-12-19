@@ -148,16 +148,17 @@ impl<Message> canvas::Program<Message> for Arena {
         };
 
         let draw_vector = |tail: Point, head: Point, color: Color, frame: &mut Frame<_>| {
+            let dx = head.x - tail.x;
+            let dy = head.y - tail.y;
+            let veclen = (dx.powi(2) + dy.powi(2)).powf(0.5);
+            let headlen = 0.25 * veclen;
+            let angle = dy.atan2(dx);
+
             let stroke = Stroke::default()
                 .with_color(color)
                 .with_line_cap(LineCap::Round)
                 .with_line_join(LineJoin::Round)
-                .with_width(5.0);
-
-            let headlen = 0.2*ppm;
-            let dx = head.x - tail.x;
-            let dy = head.y - tail.y;
-            let angle = dy.atan2(dx);
+                .with_width(4.0);
 
             let v1 = Point {
                 x: head.x - headlen * (angle - (PI / 6.0)).cos(),
