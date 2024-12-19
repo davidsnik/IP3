@@ -1,8 +1,11 @@
 use std::cmp::min;
+use std::f32::consts::PI;
 
+use iced::widget::canvas::path::Builder;
 use iced::{mouse, Point};
-use iced::widget::canvas::{self, Fill};
+use iced::widget::canvas::{self, Fill, Frame, LineCap, LineJoin, Path, Stroke};
 use iced::{Color, Rectangle, Renderer, Theme};
+use iced_futures::core::text::Editor;
 
 use crate::constants::{ARENA_WIDTH, MIC1_POS};
 use crate::localisation::location::Location;
@@ -139,16 +142,44 @@ impl<Message> canvas::Program<Message> for Arena {
 
         const UNIT_SPEED: f64 = 1.5;
 
-        let mut draw_model_pos = |(x, y): (f64, f64)| {
+        let draw_model_pos = |(x, y): (f64, f64), frame: &mut Frame<_>| {
             let model_pos = canvas::Path::circle(real_coords_to_pixel_coords(x as f32, y as f32), 0.1*ppm);
             frame.fill(&model_pos, Color::from_rgb8(0, 0, 255));
         };
 
-        let mut draw_vector = |tail: Point, head: Point| {
-            // TODO
+        let draw_vector = |tail: Point, head: Point, color: Color, frame: &mut Frame<_>| {
+            let stroke = Stroke::default()
+                .with_color(color)
+                .with_line_cap(LineCap::Round)
+                .with_line_join(LineJoin::Round)
+                .with_width(5.0);
+
+            let headlen = 0.2*ppm;
+            let dx = head.x - tail.x;
+            let dy = head.y - tail.y;
+            let angle = dy.atan2(dx);
+
+            let v1 = Point {
+                x: head.x - headlen * (angle - (PI / 6.0)).cos(),
+                y: head.y - headlen * (angle - (PI / 6.0)).sin(),
+            };
+            let v2 = Point {
+                x: head.x - headlen * (angle + (PI / 6.0)).cos(),
+                y: head.y - headlen * (angle + (PI / 6.0)).sin(),
+            };
+
+            let mut path_builder = Builder::new();
+            path_builder.move_to(tail);
+            path_builder.line_to(head);
+            path_builder.line_to(v1);
+            path_builder.move_to(head);
+            path_builder.line_to(v2);
+            let path = path_builder.build();
+
+            frame.stroke(&path, stroke);
         };
 
-        let mut draw_model_velocity = |(x, y): (f64, f64), orientation: f64, speed: f64| {
+        let draw_model_velocity = |(x, y): (f64, f64), orientation: f64, speed: f64, frame: &mut Frame<_>| {
             let speed_factor = speed/UNIT_SPEED;
 
             let (x_norm, y_norm) = (orientation.cos(), orientation.sin());
@@ -159,8 +190,8 @@ impl<Message> canvas::Program<Message> for Arena {
             let vector_head_pos_norm = real_coords_to_pixel_coords((x_norm + x) as f32, (y_norm + y) as f32);
             let vector_head_pos_scaled = real_coords_to_pixel_coords((x_scaled + x) as f32, (y_scaled + y) as f32);
             
-            draw_vector(vector_tail_pos, vector_head_pos_scaled);
-            draw_vector(vector_tail_pos, vector_head_pos_norm);
+            draw_vector(vector_tail_pos, vector_head_pos_norm, Color::from_rgb8(255, 0, 0), frame);
+            draw_vector(vector_tail_pos, vector_head_pos_scaled, Color::from_rgb8(0, 255, 0), frame);
         };
 
         (|| {if let Some(model_data_frame) = &self.car_model_data_frame {
@@ -169,7 +200,7 @@ impl<Message> canvas::Program<Message> for Arena {
             }
             let position = model_data_frame.position.unwrap();
 
-            draw_model_pos(position);
+            draw_model_pos(position, &mut frame);
             
             if model_data_frame.orientation.is_none() {
                 return;
@@ -182,7 +213,7 @@ impl<Message> canvas::Program<Message> for Arena {
                 model_data_frame.speed.unwrap()
             };
 
-            draw_model_velocity(position, orientation, speed);
+            draw_model_velocity(position, orientation, speed, &mut frame);
         }})();
 
         vec![frame.into_geometry()]
