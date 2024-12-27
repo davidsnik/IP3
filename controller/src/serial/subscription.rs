@@ -36,6 +36,10 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
             return;
         }
 
+        // to prevent spam of same values to car
+        let mut latest_wheel_pwm = 150;
+        let mut latest_steering_pwm = 150;
+
     'serial_worker:
         loop {
             tokio::select! {
@@ -109,7 +113,26 @@ fn serial_worker() -> impl Stream<Item = IcedMessage> {
                     };
 
                     for msg in msg_buf {
+                        match msg {
+                            SerialSenderMessage::ChangeMotorPWM(pwm) => {
+                                if pwm == latest_wheel_pwm {
+                                    continue;
+                                } else {
+                                    latest_wheel_pwm = pwm;
+                                }
+                            },
+                            SerialSenderMessage::ChangeDirectionPWM(pwm) => {
+                                if pwm == latest_steering_pwm {
+                                    continue;
+                                } else {
+                                    latest_steering_pwm = pwm;
+                                }
+                            },
+                            _ => {}
+                        }
+
                         println!("Sending serial: {:?}", msg);
+                        
                         if let Err(err) = serial_manager.send(msg.clone()).await {
                             match err {
                                 SendError::ChannelError(errmsg) => {println!("Error occured while attempting to send serial message: {}", errmsg);},
