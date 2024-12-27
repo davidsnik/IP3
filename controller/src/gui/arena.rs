@@ -30,6 +30,7 @@ pub struct Arena {
 
     pub localiser_location: Option<Location>, // meters
     pub car_model_data_frame: Option<CarModelDataFrame>,
+    pub obstacles: Option<Vec<(f64, f64)>>,
 }
 
 impl<Message> canvas::Program<Message> for Arena {
@@ -92,6 +93,16 @@ impl<Message> canvas::Program<Message> for Arena {
         draw_mic(real_coords_to_pixel_coords(self.mic4_pos.0, self.mic4_pos.1), 4);
         draw_mic(real_coords_to_pixel_coords(self.mic5_pos.0, self.mic5_pos.1), 5);
 
+
+        let mut draw_ob = |p: Point| {
+            let ob = canvas::Path::circle(p, 0.2*ppm);
+            frame.fill(&ob, Color::from_rgb8(214, 194, 9));
+        };
+        if let Some(obs) = &self.obstacles {
+            for ob in obs {
+                draw_ob(real_coords_to_pixel_coords(ob.0 as f32, ob.1 as f32));
+            }
+        }
 
         let mut draw_checkpoint = |p: Point, n: u16| {
             let checkpoint = canvas::Path::circle(p, 0.1*ppm);
@@ -226,6 +237,7 @@ impl Arena {
         if let Mode::Inactive = &mode {
             self.localiser_location = None;
             self.car_model_data_frame = None;
+            self.obstacles = None;
         }
         self.mode = mode;
     }

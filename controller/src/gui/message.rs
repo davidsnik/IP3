@@ -27,6 +27,7 @@ pub enum IcedMessage {
 
     UpdatedLocaliserLocation(Location),
     UpdatedCarModelDataFrame(CarModelDataFrame),
+    UpdatedObstacles(Option<Vec<(f64, f64)>>),
 
     IcedEventOccured(iced::Event),
 

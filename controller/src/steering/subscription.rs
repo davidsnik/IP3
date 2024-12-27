@@ -12,11 +12,12 @@ use iced_futures::futures::StreamExt;
 use iced::futures::channel::mpsc::Sender;
 use csv::Writer;
 
-use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_CAR_MODEL_INTERVAL, STEERING_CAR_STEERING_INTERVAL, STEERING_WALL_TEST_AFTER_BREAK_DURATION, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
+use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, STEERING_CAR_MODEL_INTERVAL, STEERING_CAR_STEERING_INTERVAL, STEERING_OBSTACLE_DETECTOR_INTERVAL, STEERING_WALL_TEST_AFTER_BREAK_DURATION, STEERING_WALL_TEST_BRAKE_DURATION, STEERING_WALL_TEST_MIN_SENSOR_VAL, STEERING_WALL_TEST_SPEED_FORWARD, SUBSCRIPTION_STREAM_CHANNEL_SIZE, WALL_TEST_OUTPUT_DIR};
 use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 use crate::steering::carmodel::CarModel;
 use crate::steering::carsteering::{CarSteering, CarSteeringMode};
+use crate::steering::obstacle::ObstacleDetector;
 
 use super::SteeringMessage;
 
@@ -34,9 +35,11 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let mut serial_sender: Option<Sender<SerialSenderMessage>> = None;
         let mut mode = Mode::default();
 
+        let mut obstacle_detector: Option<ObstacleDetector> = None;
         let mut car_model: Option<CarModel> = None;
         let mut car_steering: Option<CarSteering> = None;
         
+        let mut obstacle_detector_interval = interval(Duration::from_millis(STEERING_OBSTACLE_DETECTOR_INTERVAL));
         let mut car_model_interval = interval(Duration::from_millis(STEERING_CAR_MODEL_INTERVAL));
         let mut car_steering_interval = interval(Duration::from_millis(STEERING_CAR_STEERING_INTERVAL));
 
@@ -47,6 +50,19 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let mut walltest_has_breaked: bool = false;
         loop {
             tokio::select! {
+                _ = obstacle_detector_interval.tick() => {
+                    if obstacle_detector.is_none() {
+                        continue;
+                    }
+
+                    let obstacle_detector = obstacle_detector.as_ref().unwrap();
+                    
+                    if let Err(errmsg) = output.send(IcedMessage::UpdatedObstacles(obstacle_detector.predict_obstacle_positions())).await {
+                        println!("Failed to send message over output channel in steering worker stream {}", errmsg);
+                        println!("Steering worker exiting...");
+                        return;
+                    }
+                }
                 _ = car_model_interval.tick() => {
                     if let Some(car_model) = &mut car_model {
                         car_model.update();
@@ -65,11 +81,18 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         continue;
                     }
                     if let Some(cs) = &mut car_steering {
-                        let instructions = cs.steer(&(car_model.as_ref().unwrap().latest_calculated_model_data_frames));
+                        let obstacles = if let Some(odt) = &obstacle_detector {
+                            odt.predict_obstacle_positions()
+                        } else {
+                            None
+                        };
+
+                        let instructions = cs.steer(car_model.as_ref().unwrap().get_latest_frame(), obstacles);
                         if instructions.is_none() {
                             mode = Mode::Inactive;
                             car_model = None;
                             car_steering = None;
+                            obstacle_detector = None;
 
                             if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
                                 println!("Failed to send message to iced state: {}", errmsg);
@@ -106,6 +129,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 Mode::Inactive => {
                                     car_model = None;
                                     car_steering = None;
+                                    obstacle_detector = None;
                                 },
                                 Mode::Manual => {
                                     car_model = Some(CarModel::default());
@@ -137,14 +161,17 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeB { target_coords_a, target_coords_b }));
                                 },
                                 Mode::ChallengeC { target_coords } => {
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeC { target_coords }));
                                 },
                                 Mode::ChallengeD { target_coords } => {
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeD { target_coords }));
                                 },
                                 Mode::FreeChallenge { target_coords } => {
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
                                     car_steering = Some(CarSteering::new(CarSteeringMode::FreeChallenge { target_coords }));
                                 },
@@ -226,13 +253,19 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             walltest_csv_writer.as_mut().unwrap().write_record(&["voltage".to_string(), format!("{:.4}", volt), format!("{}", elapsed_time.as_millis())]).unwrap();
                         },
                         SteeringMessage::UltrasoneDataLeft(dist) => {   
-                            if let Some(car_steering) = &mut car_steering {
-                                car_steering.set_ultrasone_left(dist);
+                            if let Some(obstacle_detector) = &mut obstacle_detector {
+                                let car_model = car_model.as_ref().unwrap();
+                                if let Some(frame) = car_model.get_latest_frame() {
+                                    obstacle_detector.set_ultrasone_left(dist, frame);
+                                }
                             }
                         },
                         SteeringMessage::UltrasoneDataRight(dist) => {
-                            if let Some(car_steering) = &mut car_steering {
-                                car_steering.set_ultrasone_right(dist);
+                            if let Some(obstacle_detector) = &mut obstacle_detector {
+                                let car_model = car_model.as_ref().unwrap();
+                                if let Some(frame) = car_model.get_latest_frame() {
+                                    obstacle_detector.set_ultrasone_right(dist, frame);
+                                }
                             }
                         },
                         SteeringMessage::VoltageData(voltage) => {
