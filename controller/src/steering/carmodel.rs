@@ -1,14 +1,25 @@
+use iced::Radians;
 use tokio::time::Instant;
-use crate::constants::STEERING_CAR_MODEL_BUFFER_LEN;
+use crate::constants::{ACCEL_CONSTANT_A, ACCEL_CONSTANT_B, CAR_SPEED_TO_CM_PER_SECOND_RATIO, ERROR_CONSTANT_A, ERROR_CONSTANT_B, LENGTH_BETWEEN_AXIS, STEERING_CAR_MODEL_BUFFER_LEN, STEERING_ANGLE_THRESHOLD};
 use crate::localisation::location::Location;
 use crate::gui::Mode;
 
 
 #[derive(Default, Debug, Clone)]
 pub struct CarModelDataFrame {
-    pub position: Option<(f64, f64)>, // m m
-    pub orientation: Option<f64>, // rad
-    pub speed: Option<f64>, // m/s
+    pub position: (f64, f64), // m m
+    pub orientation: f64, // rad
+    pub speed: f64, // m/s
+}
+
+impl CarModelDataFrame {
+    pub fn empty() -> Self{
+        Self {
+            position: (0.0, 0.0),
+            orientation: 0.0,
+            speed: 0.0,
+        }
+    }
 }
 
 
@@ -26,7 +37,81 @@ pub struct CarModel {
 
 impl CarModel {
     pub fn update(&mut self) {
-        // TODO
+        let instant_now = Instant::now();
+
+        let default_value = (CarModelDataFrame::default(), Instant::now());
+        
+        let (last_frame, last_instant) = self.latest_calculated_model_data_frames.last().unwrap_or(&default_value); // New Instant::now(), so you won't get 0 if you take the time difference
+        let mut second_to_last_frame = &CarModelDataFrame::default();
+        if self.latest_calculated_model_data_frames.len() > 1 {
+            second_to_last_frame = &self.latest_calculated_model_data_frames[self.latest_calculated_model_data_frames.len() - 1].0;
+        }
+
+        
+        let last_update_ran_time_passed = instant_now - *last_instant;
+
+        let acceleration = ACCEL_CONSTANT_A + ACCEL_CONSTANT_B * self.latest_received_voltages.last().unwrap_or(&(0.0, instant_now)).0.powi(2) as f64;
+        let target_speed = (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64 * CAR_SPEED_TO_CM_PER_SECOND_RATIO;
+
+        let mut average_speed = 0.0;
+        let mut end_speed = 0.0;
+
+        let last_speed_calculated = last_frame.speed;
+
+        if (last_speed_calculated >= target_speed && target_speed > 0.0) || (last_speed_calculated <= target_speed && target_speed < 0.0) {
+            average_speed = target_speed;
+            end_speed = target_speed;
+        }
+        else if target_speed < 0.0 {
+            end_speed = last_speed_calculated - acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e3);
+            average_speed = (end_speed + last_speed_calculated)/2.0;
+        }
+        else {
+            end_speed = last_speed_calculated + acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e3);
+            average_speed = (end_speed + last_speed_calculated)/2.0;
+        }
+
+        let last_position = last_frame.position;
+
+        let mut net_distance = 0.0;
+        
+        let last_sent_steering_pwm = self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0;
+        let steering_angle = (150 - last_sent_steering_pwm) as f64 * (30.0/50.0);
+
+        let mut new_car_model_data_frame = CarModelDataFrame::empty();
+        let mut radians = 0.0; 
+
+        if steering_angle.abs() < STEERING_ANGLE_THRESHOLD {
+            net_distance = average_speed * last_update_ran_time_passed.as_millis() as f64 * 1.0e-3;
+            let x_diff: f64 = last_frame.position.0 - second_to_last_frame.position.0;
+            let y_diff: f64 = last_frame.position.1 - second_to_last_frame.position.1;
+            
+            let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
+            new_car_model_data_frame.orientation = angle;
+            radians = 0.0;
+        } 
+        else {
+            new_car_model_data_frame.orientation = last_frame.orientation;
+            let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
+            radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
+
+            let mut net_distance_x = radius * radians.cos() - radius;
+            let mut net_distance_y = radius * radians.sin();
+
+            net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
+        }
+    
+        new_car_model_data_frame.orientation = new_car_model_data_frame.orientation + radians;
+
+        new_car_model_data_frame.position.0 = last_frame.position.0 + net_distance * new_car_model_data_frame.orientation.cos();
+        new_car_model_data_frame.position.1 = last_frame.position.1 + net_distance * new_car_model_data_frame.orientation.sin();
+        
+        new_car_model_data_frame.speed = end_speed;
+
+        self.latest_calculated_model_data_frames.push((new_car_model_data_frame, instant_now));
+
+
+
     }
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
@@ -240,4 +325,3 @@ impl CarModel {
 
 }
 */
-
