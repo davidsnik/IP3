@@ -13,6 +13,8 @@ pub const ARENA_HEIGHT: f64 = 4.61; // meters
 pub const CAR_WIDTH: f64 = 0.417;
 pub const CAR_LENGTH: f64 = 0.518;
 pub const CAR_HEIGHT: f64 = 0.248;
+pub const CAR_DIST_BEACON_TO_FRONT: f64 = 0.0; // TODO set const
+pub const CAR_DIST_FRONT_TO_ULTRASONE_DIST: f64 = 0.0; // TODO set const
 
 pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
 pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.6, 0.5);
