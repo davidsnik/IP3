@@ -94,14 +94,27 @@ impl<Message> canvas::Program<Message> for Arena {
         draw_mic(real_coords_to_pixel_coords(self.mic5_pos.0, self.mic5_pos.1), 5);
 
 
-        let mut draw_ob = |p: Point| {
-            let ob = canvas::Path::circle(p, 0.2*ppm);
-            frame.fill(&ob, Color::from_rgb8(214, 194, 9));
-        };
-        if let Some(obs) = &self.obstacles {
-            for ob in obs {
-                draw_ob(real_coords_to_pixel_coords(ob.0 as f32, ob.1 as f32));
-            }
+        match self.mode {
+            Mode::Inactive |
+            Mode::WallTest |
+            Mode::PulseRecording => {},
+            Mode::Manual |
+            Mode::Localisation |
+            Mode::ChallengeA { target_coords: _ } |
+            Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } |
+            Mode::ChallengeC { target_coords: _ } |
+            Mode::ChallengeD { target_coords: _ } |
+            Mode::FreeChallenge { target_coords: _ } => {
+                let mut draw_ob = |p: Point| {
+                    let ob = canvas::Path::circle(p, 0.2*ppm);
+                    frame.fill(&ob, Color::from_rgb8(214, 194, 9));
+                };
+                if let Some(obs) = &self.obstacles {
+                    for ob in obs {
+                        draw_ob(real_coords_to_pixel_coords(ob.0 as f32, ob.1 as f32));
+                    }
+                }
+            },
         }
 
         let mut draw_checkpoint = |p: Point, n: u16| {
@@ -148,85 +161,85 @@ impl<Message> canvas::Program<Message> for Arena {
                     let car_circle = canvas::Path::circle(center, 0.1*ppm);
                     frame.fill(&car_circle, Color::from_rgb8(0, 255, 0))        
                 }
+
+                const UNIT_SPEED: f64 = 1.5;
+
+                let draw_model_pos = |(x, y): (f64, f64), frame: &mut Frame<_>| {
+                    let model_pos = canvas::Path::circle(real_coords_to_pixel_coords(x as f32, y as f32), 0.1*ppm);
+                    frame.fill(&model_pos, Color::from_rgb8(0, 0, 255));
+                };
+
+                let draw_vector = |tail: Point, head: Point, color: Color, frame: &mut Frame<_>| {
+                    let dx = head.x - tail.x;
+                    let dy = head.y - tail.y;
+                    let veclen = (dx.powi(2) + dy.powi(2)).powf(0.5);
+                    let headlen = 0.25 * veclen;
+                    let angle = dy.atan2(dx);
+
+                    let stroke = Stroke::default()
+                        .with_color(color)
+                        .with_line_cap(LineCap::Round)
+                        .with_line_join(LineJoin::Round)
+                        .with_width(4.0);
+
+                    let v1 = Point {
+                        x: head.x - headlen * (angle - (PI / 6.0)).cos(),
+                        y: head.y - headlen * (angle - (PI / 6.0)).sin(),
+                    };
+                    let v2 = Point {
+                        x: head.x - headlen * (angle + (PI / 6.0)).cos(),
+                        y: head.y - headlen * (angle + (PI / 6.0)).sin(),
+                    };
+
+                    let mut path_builder = Builder::new();
+                    path_builder.move_to(tail);
+                    path_builder.line_to(head);
+                    path_builder.line_to(v1);
+                    path_builder.move_to(head);
+                    path_builder.line_to(v2);
+                    let path = path_builder.build();
+
+                    frame.stroke(&path, stroke);
+                };
+
+                let draw_model_velocity = |(x, y): (f64, f64), orientation: f64, speed: f64, frame: &mut Frame<_>| {
+                    let speed_factor = speed/UNIT_SPEED;
+
+                    let (x_norm, y_norm) = (orientation.cos(), orientation.sin());
+                    let (x_scaled, y_scaled) = (speed_factor*x_norm, speed_factor*y_norm);
+
+                    let vector_tail_pos = real_coords_to_pixel_coords(x as f32, y as f32);
+
+                    let vector_head_pos_norm = real_coords_to_pixel_coords((x_norm + x) as f32, (y_norm + y) as f32);
+                    let vector_head_pos_scaled = real_coords_to_pixel_coords((x_scaled + x) as f32, (y_scaled + y) as f32);
+                    
+                    draw_vector(vector_tail_pos, vector_head_pos_norm, Color::from_rgb8(255, 0, 0), frame);
+                    draw_vector(vector_tail_pos, vector_head_pos_scaled, Color::from_rgb8(0, 255, 0), frame);
+                };
+
+                (|| {if let Some(model_data_frame) = &self.car_model_data_frame {
+                    if model_data_frame.position.is_none() {
+                        return;
+                    }
+                    let position = model_data_frame.position.unwrap();
+
+                    draw_model_pos(position, &mut frame);
+                    
+                    if model_data_frame.orientation.is_none() {
+                        return;
+                    }
+                    let orientation = model_data_frame.orientation.unwrap();
+
+                    let speed = if model_data_frame.speed.is_none() {
+                        UNIT_SPEED
+                    } else {
+                        model_data_frame.speed.unwrap()
+                    };
+
+                    draw_model_velocity(position, orientation, speed, &mut frame);
+                }})();
             }
         }
-
-        const UNIT_SPEED: f64 = 1.5;
-
-        let draw_model_pos = |(x, y): (f64, f64), frame: &mut Frame<_>| {
-            let model_pos = canvas::Path::circle(real_coords_to_pixel_coords(x as f32, y as f32), 0.1*ppm);
-            frame.fill(&model_pos, Color::from_rgb8(0, 0, 255));
-        };
-
-        let draw_vector = |tail: Point, head: Point, color: Color, frame: &mut Frame<_>| {
-            let dx = head.x - tail.x;
-            let dy = head.y - tail.y;
-            let veclen = (dx.powi(2) + dy.powi(2)).powf(0.5);
-            let headlen = 0.25 * veclen;
-            let angle = dy.atan2(dx);
-
-            let stroke = Stroke::default()
-                .with_color(color)
-                .with_line_cap(LineCap::Round)
-                .with_line_join(LineJoin::Round)
-                .with_width(4.0);
-
-            let v1 = Point {
-                x: head.x - headlen * (angle - (PI / 6.0)).cos(),
-                y: head.y - headlen * (angle - (PI / 6.0)).sin(),
-            };
-            let v2 = Point {
-                x: head.x - headlen * (angle + (PI / 6.0)).cos(),
-                y: head.y - headlen * (angle + (PI / 6.0)).sin(),
-            };
-
-            let mut path_builder = Builder::new();
-            path_builder.move_to(tail);
-            path_builder.line_to(head);
-            path_builder.line_to(v1);
-            path_builder.move_to(head);
-            path_builder.line_to(v2);
-            let path = path_builder.build();
-
-            frame.stroke(&path, stroke);
-        };
-
-        let draw_model_velocity = |(x, y): (f64, f64), orientation: f64, speed: f64, frame: &mut Frame<_>| {
-            let speed_factor = speed/UNIT_SPEED;
-
-            let (x_norm, y_norm) = (orientation.cos(), orientation.sin());
-            let (x_scaled, y_scaled) = (speed_factor*x_norm, speed_factor*y_norm);
-
-            let vector_tail_pos = real_coords_to_pixel_coords(x as f32, y as f32);
-
-            let vector_head_pos_norm = real_coords_to_pixel_coords((x_norm + x) as f32, (y_norm + y) as f32);
-            let vector_head_pos_scaled = real_coords_to_pixel_coords((x_scaled + x) as f32, (y_scaled + y) as f32);
-            
-            draw_vector(vector_tail_pos, vector_head_pos_norm, Color::from_rgb8(255, 0, 0), frame);
-            draw_vector(vector_tail_pos, vector_head_pos_scaled, Color::from_rgb8(0, 255, 0), frame);
-        };
-
-        (|| {if let Some(model_data_frame) = &self.car_model_data_frame {
-            if model_data_frame.position.is_none() {
-                return;
-            }
-            let position = model_data_frame.position.unwrap();
-
-            draw_model_pos(position, &mut frame);
-            
-            if model_data_frame.orientation.is_none() {
-                return;
-            }
-            let orientation = model_data_frame.orientation.unwrap();
-
-            let speed = if model_data_frame.speed.is_none() {
-                UNIT_SPEED
-            } else {
-                model_data_frame.speed.unwrap()
-            };
-
-            draw_model_velocity(position, orientation, speed, &mut frame);
-        }})();
 
         vec![frame.into_geometry()]
     }

@@ -133,6 +133,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 },
                                 Mode::Manual => {
                                     car_model = Some(CarModel::default());
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                 },
                                 Mode::WallTest => {
                                     println!("performing wall test");
@@ -151,6 +152,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 Mode::PulseRecording => {},
                                 Mode::Localisation => {
                                     car_model = Some(CarModel::default());
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                 },
                                 Mode::ChallengeA { target_coords } => {
                                     car_model = Some(CarModel::default());
