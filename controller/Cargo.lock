@@ -611,6 +611,7 @@ dependencies = [
  "lazy_static",
  "levenberg-marquardt",
  "nalgebra",
+ "num-complex 0.4.6",
  "plotters",
  "portaudio",
  "rustfft",

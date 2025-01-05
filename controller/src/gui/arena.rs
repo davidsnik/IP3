@@ -218,23 +218,13 @@ impl<Message> canvas::Program<Message> for Arena {
                 };
 
                 (|| {if let Some(model_data_frame) = &self.car_model_data_frame {
-                    if model_data_frame.position.is_none() {
-                        return;
-                    }
-                    let position = model_data_frame.position.unwrap();
+                    let position = model_data_frame.position;
 
                     draw_model_pos(position, &mut frame);
                     
-                    if model_data_frame.orientation.is_none() {
-                        return;
-                    }
-                    let orientation = model_data_frame.orientation.unwrap();
+                    let orientation = model_data_frame.orientation;
 
-                    let speed = if model_data_frame.speed.is_none() {
-                        UNIT_SPEED
-                    } else {
-                        model_data_frame.speed.unwrap()
-                    };
+                    let speed = model_data_frame.speed;
 
                     draw_model_velocity(position, orientation, speed, &mut frame);
                 }})();

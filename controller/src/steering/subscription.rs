@@ -82,7 +82,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     }
                     if let Some(cs) = &mut car_steering {
                         let obstacles = if let Some(odt) = &obstacle_detector {
-                            odt.predict_obstacle_positions()
+                            Some(odt.predict_obstacle_positions())
                         } else {
                             None
                         };
