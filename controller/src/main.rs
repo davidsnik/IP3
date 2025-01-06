@@ -5,9 +5,10 @@ mod microphone;
 mod localisation;
 mod steering;
 mod util;
+mod signal_processing;
 
 use byteorder::{BigEndian, WriteBytesExt};
-use util::correlate::{self, cross_correlate_signals};
+use signal_processing::correlate::{self, cross_correlate_signals};
 use util::plot::plot_vector;
 use util::wav::wav_file_to_channel;
 use std::path::{Path, PathBuf};

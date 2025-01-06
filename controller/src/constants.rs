@@ -67,6 +67,10 @@ pub const STEERING_OBSTACLE_DETECTOR_INTERVAL: u64 = 500; // ms
 pub const STEERING_CAR_MODEL_INTERVAL: u64 = 25; // ms
 pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 
+pub const MINIMUM_FREQUENCY: f64 = -34.0;
+pub const MAXIMUM_FREQUENCY: f64 = 34.0;
+pub const FREQUENCY_DENSITY: usize = 21;
+
 lazy_static! {
     pub static ref OUTPUT_DIR: PathBuf = {
         let mut dir = env::current_dir().unwrap();

@@ -1,11 +1,13 @@
+use std::time::Instant;
 use nalgebra::{Matrix3x4, Matrix4x3, Vector4};
 
 use crate::localisation::location::Location;
-use crate::constants::SPEED_OF_SOUND_THROUGH_AIR;
+use crate::constants::{FREQUENCY_DENSITY, MAXIMUM_FREQUENCY, MINIMUM_FREQUENCY, SPEED_OF_SOUND_THROUGH_AIR};
 use crate::localisation::least_squares::{compute_least_squares_solution, solver_precomputations};
 use crate::localisation::lma::lma_solver;
 use crate::microphone::MicrophonesData;
-use crate::util::correlate::cross_correlate_signals;
+use crate::signal_processing::ambiguity::Ambiguity;
+use crate::signal_processing::correlate::cross_correlate_signals;
 
 
 pub trait Localiser {
@@ -244,6 +246,106 @@ impl Localiser for CorrelationDynamicRefLocaliser {
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();
+
+        location
+    }
+}
+
+pub struct AmbiguityDynamicRefLocaliser {
+    previous_location: Location,
+    precomputed_least_squares_result: Matrix3x4<f64>,
+    a_matrix: Matrix4x3<f64>,
+}
+
+impl Localiser for AmbiguityDynamicRefLocaliser {
+    fn new(initial_location: Option<Location>) -> Self {
+        let initial_location = initial_location.unwrap_or_else(|| Location::from_x_y_and_error(1.0, 1.0, 1.0));
+
+        // Do some computations beforehand:
+        let (a_matrix, precomputed_least_squares_result) = solver_precomputations();
+
+        Self {
+            previous_location: initial_location,
+            precomputed_least_squares_result,
+            a_matrix,
+        }
+    }
+
+    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
+
+        let start_instant = Instant::now();
+
+        // This method may support non-equal lengths in the future
+        assert_eq!(microphones_data.data.len(), 5);
+        microphones_data.data.iter().skip(1).for_each(|data| assert_eq!(microphones_data.data[0].len(), data.len()));
+
+        let mut estimates: [(f64, f64, f64); 5] = [(0.0, 0.0, 0.0); 5];
+
+        let ambiguity_finder = Ambiguity::new(MINIMUM_FREQUENCY, MAXIMUM_FREQUENCY, FREQUENCY_DENSITY);
+
+        for reference_index in 0..5 {
+            let input_signals = &microphones_data.data;
+
+            let shift = (input_signals[0].len() - 1) as f64;
+
+            let mut channel_estimates_argmaxes = Vec::with_capacity(input_signals.len());
+
+            input_signals.iter().enumerate().for_each(|(i, signal)| {
+                if i != reference_index {
+
+                    let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index]);
+
+                    println!("Frequency shift: {}", frequency_shift);
+
+                    channel_estimates_argmaxes.push(argmax as f64 - shift);
+
+                } else {
+                    channel_estimates_argmaxes.push(0.0);
+                }
+            });
+
+            let mut mic_distances = Vector4::new(0.0, 0.0, 0.0, 0.0);
+
+            for i in 1..channel_estimates_argmaxes.len() {
+                let mut index_difference = 0.0;
+
+                if i == reference_index {
+                    index_difference = -channel_estimates_argmaxes[0];
+                } else {
+                    index_difference = channel_estimates_argmaxes[i] - channel_estimates_argmaxes[0];
+                }
+
+                let distance = index_difference / (microphones_data.sample_rate as f64) * SPEED_OF_SOUND_THROUGH_AIR;
+                mic_distances[i - 1] = distance;
+            }
+
+            let (constants, coefficients) = compute_least_squares_solution(&self.a_matrix, &self.precomputed_least_squares_result, &mic_distances);
+
+            let res = lma_solver(constants, coefficients, self.previous_location.position);
+
+            estimates[reference_index] = res;
+
+        }
+
+        let mut best_error = estimates[0].2;
+        let mut best_index = 0;
+        println!("Dynamic ref ambiguity:");
+        println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
+
+        for (i, estimate) in estimates.iter().enumerate().skip(1) {
+            println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
+            if estimate.2 < best_error {
+                best_error = estimate.2;
+                best_index = i;
+            }
+        }
+
+        println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+
+        let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+        self.previous_location = location.clone();
+
+        println!("Completed in: {:?}", Instant::now() - start_instant);
 
         location
     }

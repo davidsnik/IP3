@@ -1,9 +1,8 @@
 use std::{path::Path, time::Duration};
-use portaudio::{DeviceIndex, Flow, InputStreamCallbackArgs, InputStreamSettings, PortAudio, Sample, StreamParameters};
+use portaudio::{DeviceIndex, InputStreamCallbackArgs, InputStreamSettings, PortAudio, StreamParameters};
 
-use crate::microphone::{self, MicrophonesData};
-
-use super::{filter::filter_around_freq_in_place, plot::plot_vector, wav::channel_to_wav_file};
+use crate::signal_processing::filter::filter_around_freq_in_place;
+use super::{plot::plot_vector, wav::channel_to_wav_file};
 
 
 pub fn pa_list_audio_devices() {

@@ -13,7 +13,7 @@ use iced::futures::channel::mpsc::Sender;
 use crate::constants::{self, INTER_SUBSCRIPTION_CHANNEL_SIZE, LOCALISER_MAXIMUM_ERROR, MICROPHONE_SAMPLE_FREQ, SUBSCRIPTION_STREAM_CHANNEL_SIZE};
 use crate::gui::{IcedMessage, Mode};
 use crate::localisation::localisation_mode::LocalisationMode;
-use crate::localisation::localiser::{CorrelationDynamicRefLocaliser, CorrelationPairwiseLocaliser, CorrelationStaticRefLocaliser, Localiser};
+use crate::localisation::localiser::{AmbiguityDynamicRefLocaliser, CorrelationDynamicRefLocaliser, CorrelationPairwiseLocaliser, CorrelationStaticRefLocaliser, Localiser};
 use crate::localisation::location::Location;
 use crate::microphone::MicrophonesData;
 use crate::steering::SteeringMessage;
@@ -59,6 +59,7 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
             let mut static_ref_localiser = CorrelationStaticRefLocaliser::new(None);
             let mut pairwise_localiser = CorrelationPairwiseLocaliser::new(None);
             let mut dynamic_ref_localiser = CorrelationDynamicRefLocaliser::new(None);
+            let mut ambiguity_dyn_ref_localiser = AmbiguityDynamicRefLocaliser::new(None);
             
             match received {
                 LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
@@ -79,6 +80,7 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                                 LocalisationMode::StaticRefCorrelation => {static_ref_localiser.solve(&microphone_data)},
                                 LocalisationMode::PairwiseCorrelation => {pairwise_localiser.solve(&microphone_data)},
                                 LocalisationMode::DynamicRefCorrelation => {dynamic_ref_localiser.solve(&microphone_data)},
+                                LocalisationMode::AmbiguityDynamicRef => {ambiguity_dyn_ref_localiser.solve(&microphone_data)}
                             }
                         },
                         None => {continue;}

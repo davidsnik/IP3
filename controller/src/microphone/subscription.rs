@@ -17,7 +17,7 @@ use crate::gui::{IcedMessage, Mode};
 use crate::localisation::LocalisationMessage;
 use crate::microphone::MicrophonesData;
 use crate::serial::SerialSenderMessage;
-use crate::util::filter::filter_around_freq_in_place;
+use crate::signal_processing::filter::filter_around_freq_in_place;
 use crate::util::mic::signal_energy;
 use crate::util::plot::plot_vector;
 use crate::util::wav::channel_to_wav_file;

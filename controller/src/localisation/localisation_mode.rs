@@ -4,15 +4,17 @@ use std::fmt::Display;
 pub enum LocalisationMode {
     StaticRefCorrelation,
     PairwiseCorrelation,
-    #[default]
     DynamicRefCorrelation,
+    #[default]
+    AmbiguityDynamicRef,
 }
 
 impl LocalisationMode {
-    pub const ALL: [LocalisationMode; 3] = [
+    pub const ALL: [LocalisationMode; 4] = [
         LocalisationMode::StaticRefCorrelation,
         LocalisationMode::PairwiseCorrelation,
         LocalisationMode::DynamicRefCorrelation,
+        LocalisationMode::AmbiguityDynamicRef,
     ];
 }
 
@@ -25,6 +27,7 @@ impl Display for LocalisationMode {
                 LocalisationMode::StaticRefCorrelation => "Static Ref Correlation",
                 LocalisationMode::PairwiseCorrelation => "Pairwise Correlation",
                 LocalisationMode::DynamicRefCorrelation => "Dynamic Ref Correlation",
+                LocalisationMode::AmbiguityDynamicRef => "Ambiguity Dynamic Ref"
             }
         )
     }
