@@ -67,6 +67,16 @@ pub const STEERING_OBSTACLE_DETECTOR_INTERVAL: u64 = 500; // ms
 pub const STEERING_CAR_MODEL_INTERVAL: u64 = 25; // ms
 pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 
+pub const ACCEL_CONSTANT_A: f64 = 1.0;
+pub const ACCEL_CONSTANT_B: f64 = 1.0;
+pub const LENGTH_BETWEEN_AXIS: f64 = 34.0;
+pub const ERROR_CONSTANT_A: f64 = 0.01;
+pub const ERROR_CONSTANT_B: f64 = 0.001;
+pub const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 1.0;
+pub const AGRESSIVE: f64 = 1.0;
+pub const BREAKING: f64 = 0.02;
+pub const STARTING_VOLTAGE: f64 = 18.1;
+
 pub const MINIMUM_FREQUENCY: f64 = -34.0;
 pub const MAXIMUM_FREQUENCY: f64 = 34.0;
 pub const FREQUENCY_DENSITY: usize = 21;
