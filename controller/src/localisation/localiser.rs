@@ -26,8 +26,6 @@ pub struct CorrelationPairwiseLocaliser {
     a_matrix: Matrix4x3<f64>,
 }
 
-// TODO: implement localisation method that uses doppler effect (forgot name)
-
 impl Localiser for CorrelationStaticRefLocaliser {
     fn new(initial_location: Option<Location>) -> Self {
         let initial_location = initial_location.unwrap_or_else(|| Location::from_x_y_and_error(1.0, 1.0, 1.0));

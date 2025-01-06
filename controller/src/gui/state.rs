@@ -379,7 +379,7 @@ impl IcedState {
                 Task::future(async move {
                     sleep(Duration::from_secs(3)).await;
                     IcedMessage::RemovePopup
-                }) // TODO test if this is how it works
+                })
             },
             IcedMessage::RemovePopup => {
                 self.challenge_done_popup = None;
