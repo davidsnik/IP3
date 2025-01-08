@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 use tokio::time::Instant;
 
 
-use crate::constants::{ARENA_HEIGHT, ARENA_WIDTH, CAR_DIST_BEACON_TO_FRONT, CAR_DIST_FRONT_TO_ULTRASONE_DIST, OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS, OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING, OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH};
+use crate::constants::{ARENA_HEIGHT, ARENA_WIDTH, CAR_DIST_BEACON_TO_FRONT, CAR_DIST_FRONT_TO_ULTRASONE_DIST, OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE, OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS, OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING, OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH};
 
 use super::carmodel::CarModelDataFrame;
 
@@ -68,7 +68,7 @@ impl RayRegion {
         }
     }
 }
-
+// TODO use cone instead of rectangle for filtering wrong measurements with 23 degree beam angle
 #[derive(Clone)]
 struct ObstacleScanData {
     side: UltrasoneSide,
@@ -139,9 +139,13 @@ impl ObstacleDetector {
         self.obstacle_points.iter().map(|ob| {ob.obstacle_pos}).collect()
     }
 
-    pub fn set_ultrasone(&mut self, dist: u16, latest_frame: CarModelDataFrame, side: UltrasoneSide) {
+    pub fn set_ultrasone(&mut self, mut dist: u16, latest_frame: CarModelDataFrame, side: UltrasoneSide) {
         let data = ObstacleScanData::new(side, dist, latest_frame.position, latest_frame.orientation);
         
+        if dist > OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE {
+            dist = u16::MAX;
+        }
+
         self.obstacle_points.retain(|ob| {
             if data.dist(ob) <= OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS || data.ray_region.point_is_in_region(ob.obstacle_pos) {
                 false

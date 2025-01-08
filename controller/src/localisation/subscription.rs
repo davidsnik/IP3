@@ -35,45 +35,38 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
         let mut mode = Mode::default();
         let mut localisation_mode: Option<LocalisationMode> = None;
 
+        // let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
+        // let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);
+        let mut static_ref_localiser = CorrelationStaticRefLocaliser::new(None);
+        let mut pairwise_localiser = CorrelationPairwiseLocaliser::new(None);
+        let mut dynamic_ref_localiser = CorrelationDynamicRefLocaliser::new(None);
+        let mut ambiguity_dyn_ref_localiser = AmbiguityDynamicRefLocaliser::new(None);
+
         loop {
+            //println!("1");
             let received = receiver.next().await;
             if received.is_none() {
                 break;
             }
-
             let received = received.unwrap();
 
-            match mode {
-                Mode::Inactive | Mode::Manual | Mode::WallTest | Mode::PulseRecording => {continue;},
-                Mode::Localisation |
-                Mode::ChallengeA { target_coords: _ } |
-                Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } |
-                Mode::ChallengeC { target_coords: _ } |
-                Mode::ChallengeD { target_coords: _ } |
-                Mode::FreeChallenge { target_coords: _ } => {},
-
+            if let LocalisationMessage::ChangedMode(mode_received) = received {
+                mode = mode_received;
+                continue;
             }
-            
-            // let ref_mic_data_path = PathBuf::from("assets/recordings/reference_diamond_1cm.wav");
-            // let ref_mic_data = MicrophonesData::new(vec![wav_file_to_channel(&ref_mic_data_path).expect("Something went wrong whilst reading the reference microphone data!").0], 1, MICROPHONE_SAMPLE_FREQ as u32, vec![]);
-            let mut static_ref_localiser = CorrelationStaticRefLocaliser::new(None);
-            let mut pairwise_localiser = CorrelationPairwiseLocaliser::new(None);
-            let mut dynamic_ref_localiser = CorrelationDynamicRefLocaliser::new(None);
-            let mut ambiguity_dyn_ref_localiser = AmbiguityDynamicRefLocaliser::new(None);
             
             match received {
                 LocalisationMessage::ReceivedSteeringSubscriptionSender(steering_sender_received) => {
                     steering_sender = Some(steering_sender_received);
                 },
-                LocalisationMessage::ChangedMode(mode_received) => {
-                    mode = mode_received;
-                },
+                LocalisationMessage::ChangedMode(_) => {},
                 LocalisationMessage::ChangedLocalisationMode(new_localisation_mode) => {
                     println!("received: {}", &new_localisation_mode);
                     localisation_mode = Some(new_localisation_mode);
                 }
                 LocalisationMessage::ReceivedMicrophoneData(microphone_data) => {
-                    
+                    //println!("recv");
+
                     let location = match &localisation_mode {
                         Some(mode) => {
                             match mode {
@@ -85,7 +78,9 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                         },
                         None => {continue;}
                     };
-                    
+
+                    //println!("location: {:?}", location);
+
                     if location.error > LOCALISER_MAXIMUM_ERROR {
                         continue;
                     }

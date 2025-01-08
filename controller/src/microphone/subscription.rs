@@ -155,6 +155,7 @@ fn microphone_worker() -> impl Stream<Item = IcedMessage> {
                     if buffering_pulse_buffers.is_none() {
                         let mut detected_pulse_start = false;
                         for abs_max in received.data.iter().map(|c| c.iter().max_by(|x, y| x.abs().partial_cmp(&y.abs()).unwrap()).unwrap().abs()) {
+                            //println!("{}", abs_max);
                             if abs_max > MICROPHONE_SIGNAL_PULSE_ABS_MAX_THRESHOLD {
                                 detected_pulse_start = true;
                                 break;

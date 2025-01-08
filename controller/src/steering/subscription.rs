@@ -68,6 +68,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         car_model.update();
 
                         if let Some(frame) = car_model.get_latest_frame() {
+                            println!("frame: {:?}", frame);
                             if let Err(errmsg) = output.send(IcedMessage::UpdatedCarModelDataFrame(frame)).await {
                                 println!("Failed to send message over output channel in steering worker stream {}", errmsg);
                                 println!("Steering worker exiting...");

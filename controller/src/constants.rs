@@ -13,14 +13,14 @@ pub const ARENA_HEIGHT: f64 = 4.61; // meters
 pub const CAR_WIDTH: f64 = 0.417;
 pub const CAR_LENGTH: f64 = 0.518;
 pub const CAR_HEIGHT: f64 = 0.248;
-pub const CAR_DIST_BEACON_TO_FRONT: f64 = 0.0; // TODO set const
-pub const CAR_DIST_FRONT_TO_ULTRASONE_DIST: f64 = 0.0; // TODO set const
+pub const CAR_DIST_BEACON_TO_FRONT: f64 = 0.155;
+pub const CAR_DIST_FRONT_TO_ULTRASONE_DIST: f64 = 0.17;
 
 pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
-pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.6, 0.5);
-pub const MIC3_POS: (f64, f64, f64) = (4.6, 4.6, 0.5);
-pub const MIC4_POS: (f64, f64, f64) = (4.6, 0.0, 0.5);
-pub const MIC5_POS: (f64, f64, f64) = (-0.225, 2.315, 0.79);
+pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.61, 0.5);
+pub const MIC3_POS: (f64, f64, f64) = (4.595, 4.61, 0.5);
+pub const MIC4_POS: (f64, f64, f64) = (4.595, 0.0, 0.5);
+pub const MIC5_POS: (f64, f64, f64) = (-0.2, 2.315, 0.79);
 
 pub const ULTRASONE_REQUEST_INTERVAL: u64 = 100; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 1000; // ms
@@ -69,24 +69,26 @@ pub const STEERING_OBSTACLE_DETECTOR_INTERVAL: u64 = 500; // ms
 pub const STEERING_CAR_MODEL_INTERVAL: u64 = 25; // ms
 pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 
-pub const ACCEL_CONSTANT_A: f64 = 1.0;
-pub const ACCEL_CONSTANT_B: f64 = 1.0;
+pub const ACCEL_CONSTANT_A: f64 = 0.01;
+pub const ACCEL_CONSTANT_B: f64 = 0.00000001;
 pub const LENGTH_BETWEEN_AXIS: f64 = 34.0;
 pub const ERROR_CONSTANT_A: f64 = 0.01;
 pub const ERROR_CONSTANT_B: f64 = 0.001;
-pub const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 0.14;
+pub const CAR_SPEED_TO_M_PER_SECOND_RATIO: f64 = 0.14;
 pub const AGRESSIVE: f64 = 1.0;
 pub const BREAKING: f64 = 0.02;
 pub const STARTING_VOLTAGE: f64 = 18.1;
 pub const STEERING_ANGLE_THRESHOLD: f64 = 0.1;
+pub const CAR_MODEL_MIN_LOCALISATION_DIST: f64 = 0.03;
 
 pub const MINIMUM_FREQUENCY: f64 = -34.0;
 pub const MAXIMUM_FREQUENCY: f64 = 34.0;
-pub const FREQUENCY_DENSITY: usize = 21;
+pub const FREQUENCY_DENSITY: usize = 101;
 
-pub const OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS: f64 = 0.0; // m // TODO SET
+pub const OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS: f64 = 0.05; // m // TODO SET
 pub const OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH: f64 = 0.25; // m // TODO SET
 pub const OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING: f64 = 0.05; // m // TODO SET
+pub const OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE: u16 = 100; // cm
 
 lazy_static! {
     pub static ref OUTPUT_DIR: PathBuf = {

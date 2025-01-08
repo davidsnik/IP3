@@ -131,7 +131,6 @@ impl IcedState {
                 pick_list(&LocalisationMode::ALL[..], self.localisation_mode.clone(), IcedMessage::ChoseLocalisationMode).placeholder("Select localisation mode...")
             ]).width(Length::Fill).into()
         } else {
-            // TODO make popup better looking
             center(text(
                 match self.challenge_done_popup.as_ref().unwrap() {
                     Mode::Inactive => format!("Challenge Inactive Done"),

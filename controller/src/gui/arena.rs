@@ -106,7 +106,7 @@ impl<Message> canvas::Program<Message> for Arena {
             Mode::ChallengeD { target_coords: _ } |
             Mode::FreeChallenge { target_coords: _ } => {
                 let mut draw_ob = |p: Point| {
-                    let ob = canvas::Path::circle(p, 0.2*ppm);
+                    let ob = canvas::Path::circle(p, 0.1*ppm);
                     frame.fill(&ob, Color::from_rgb8(214, 194, 9));
                 };
                 if let Some(obs) = &self.obstacles {
