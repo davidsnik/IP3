@@ -1,15 +1,14 @@
 use std::time::Instant;
 use nalgebra::{Matrix3x4, Matrix4x3, Vector4};
-
 use crate::localisation::location::Location;
 use crate::constants::{FREQUENCY_DENSITY, MAXIMUM_FREQUENCY, MINIMUM_FREQUENCY, SPEED_OF_SOUND_THROUGH_AIR};
 use crate::localisation::least_squares::{compute_least_squares_solution, solver_precomputations};
 use crate::localisation::lma::lma_solver;
 use crate::microphone::MicrophonesData;
-use crate::signal_processing::ambiguity::Ambiguity;
+use crate::signal_processing::ambiguity::AmbiguityFunction;
 use crate::signal_processing::correlate::cross_correlate_signals;
 
-
+// maybe add the previous location as a parameter in the future?
 pub trait Localiser {
     fn new(initial_location: Option<Location>) -> Self;
     fn solve(&mut self, microphones_data: &MicrophonesData) -> Location;
@@ -20,11 +19,6 @@ pub struct CorrelationStaticRefLocaliser {
     a_matrix: Matrix4x3<f64>,
 }
 
-pub struct CorrelationPairwiseLocaliser {
-    previous_location: Location,
-    precomputed_least_squares_result: Matrix3x4<f64>,
-    a_matrix: Matrix4x3<f64>,
-}
 
 impl Localiser for CorrelationStaticRefLocaliser {
     fn new(initial_location: Option<Location>) -> Self {
@@ -75,8 +69,8 @@ impl Localiser for CorrelationStaticRefLocaliser {
 
         let (x, y, err) = lma_solver(constants, coefficients, self.previous_location.position);
 
-        //println!("Static ref correlation:");
-        //println!("x: {}, y: {}, err: {}", x, y, err);
+        println!("Static ref correlation:");
+        println!("x: {}, y: {}, err: {}", x, y, err);
 
         let location = Location::from_x_y_and_error(x, y, err);
         self.previous_location = location.clone();
@@ -85,6 +79,11 @@ impl Localiser for CorrelationStaticRefLocaliser {
     }
 }
 
+pub struct CorrelationPairwiseLocaliser {
+    previous_location: Location,
+    precomputed_least_squares_result: Matrix3x4<f64>,
+    a_matrix: Matrix4x3<f64>,
+}
 
 impl Localiser for CorrelationPairwiseLocaliser {
 
@@ -142,8 +141,8 @@ impl Localiser for CorrelationPairwiseLocaliser {
 
         let (x, y, err) = lma_solver(constants, coefficients, self.previous_location.position);
 
-        //println!("Pairwise correlation:");
-        //println!("x: {}, y: {}, err: {}", x, y, err);
+        println!("Pairwise correlation:");
+        println!("x: {}, y: {}, err: {}", x, y, err);
 
         let location = Location::from_x_y_and_error(x, y, err);
         self.previous_location = location.clone();
@@ -229,18 +228,18 @@ impl Localiser for CorrelationDynamicRefLocaliser {
 
         let mut best_error = estimates[0].2;
         let mut best_index = 0;
-        //println!("Dynamic ref correlation:");
-        //println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
+        println!("Dynamic ref correlation:");
+        println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
 
         for (i, estimate) in estimates.iter().enumerate().skip(1) {
-            //println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
+            println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
             if estimate.2 < best_error {
                 best_error = estimate.2;
                 best_index = i;
             }
         }
 
-        //println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+        println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();
@@ -279,7 +278,9 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
 
         let mut estimates: [(f64, f64, f64); 5] = [(0.0, 0.0, 0.0); 5];
 
-        let ambiguity_finder = Ambiguity::new(MINIMUM_FREQUENCY, MAXIMUM_FREQUENCY, FREQUENCY_DENSITY);
+        let ambiguity_finder = AmbiguityFunction::new(MINIMUM_FREQUENCY, MAXIMUM_FREQUENCY, FREQUENCY_DENSITY);
+
+        let tokio_runtime = tokio::runtime::Runtime::new().expect("Unable to create tokio runtime!");
 
         for reference_index in 0..5 {
             let input_signals = &microphones_data.data;
@@ -291,7 +292,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
             input_signals.iter().enumerate().for_each(|(i, signal)| {
                 if i != reference_index {
 
-                    let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index]);
+                    let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index], &tokio_runtime);
 
                     println!("Frequency shift: {}", frequency_shift);
 
@@ -348,6 +349,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
         location
     }
 }
+
 
 
 

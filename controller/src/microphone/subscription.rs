@@ -8,7 +8,7 @@ use iced::{Center, Element, Fill, Subscription, Task};
 use iced::futures::channel::mpsc;
 use iced::futures::{SinkExt, Stream};
 use portaudio::{DeviceIndex, InputStreamCallbackArgs, InputStreamSettings, PortAudio, SampleFormat, StreamParameters};
-use tokio::{task};
+use tokio::task;
 use iced_futures::futures::StreamExt;
 
 
