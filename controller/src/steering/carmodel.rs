@@ -10,6 +10,7 @@ pub struct CarModelDataFrame {
     pub position: (f64, f64), // m m
     pub orientation: f64, // rad
     pub speed: f64, // m/s
+    pub radius: f64,
 }
 
 impl CarModelDataFrame {
@@ -18,6 +19,7 @@ impl CarModelDataFrame {
             position: (0.0, 0.0),
             orientation: 0.0,
             speed: 0.0,
+            radius: 0.0
         }
     }
 }
@@ -93,6 +95,7 @@ impl CarModel {
         else {
             new_car_model_data_frame.orientation = last_frame.orientation;
             let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
+            new_car_model_data_framea.radius = radius;
             radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
 
             let mut net_distance_x = radius * radians.cos() - radius;
