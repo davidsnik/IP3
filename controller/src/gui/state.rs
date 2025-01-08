@@ -1,5 +1,6 @@
 use std::ops::Index;
 use std::str::FromStr;
+use std::time::Duration;
 
 use crate::constants::MANUAL_DRIVING_BACKWARD_PWM;
 use crate::constants::MANUAL_DRIVING_FORWARD_PWM;
@@ -18,6 +19,7 @@ use super::arena::Arena;
 use super::message::IcedMessage;
 use super::Mode;
 
+use iced::widget::center;
 use iced::widget::{pick_list, scrollable};
 use iced::widget::text_input;
 use iced::widget::text;
@@ -36,6 +38,8 @@ use iced::keyboard::Key as KeyboardKey;
 use iced_futures::core::SmolStr;
 use iced_futures::futures::StreamExt;
 use serde::{Deserialize, Serialize};
+use tokio::task;
+use tokio::time::sleep;
 use crate::localisation::localisation_mode::LocalisationMode;
 
 #[derive(Debug, Default)]
@@ -48,7 +52,8 @@ pub struct IcedState {
     pub steering_sender: Option<Sender<SteeringMessage>>,
 
     pub mode: Mode,
-
+    pub challenge_done_popup: Option<Mode>,
+    
     pub challenge_a_content: String,
     pub challenge_a_fields: Option<(f64, f64)>,
 
@@ -90,40 +95,58 @@ impl IcedState {
     }
 
     pub fn view(&self) -> Element<IcedMessage> {
-        scrollable(row![
-            column![
-            text(format!("Current Mode: {}", self.mode)),
-            text(format!("Location: {:#?}", self.arena.localiser_location)),
-            canvas(&self.arena).height(500).width(500),
-            button("Exit").on_press(IcedMessage::Exit),
-            button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
-            button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
-            button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
-            button("Perform pulse recording").on_press(IcedMessage::ChangedMode(Mode::PulseRecording)),
-            button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
-            container(column![
-                text_input("Input coords format [x_float, y_float]", &self.challenge_a_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeA(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge A").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_a_fields) = self.challenge_a_fields {Mode::ChallengeA { target_coords: challenge_a_fields }} else {Mode::Inactive}})())),
-            ]).padding(10),
-            container(column![
-                text_input("Input coords format [[x1_float, y1_float], [x2_float, y2_float]]", &self.challenge_b_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeB(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge B").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_b_fields) = self.challenge_b_fields {Mode::ChallengeB { target_coords_a: challenge_b_fields.0, target_coords_b: challenge_b_fields.1 }} else {Mode::Inactive}})())),
-            ]).padding(10),
-            container(column![
-                text_input("Input coords format [x_float, y_float]", &self.challenge_c_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeC(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge C").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_c_fields) = self.challenge_c_fields {Mode::ChallengeC { target_coords: challenge_c_fields }} else {Mode::Inactive}})())),
-            ]).padding(10),
-            container(column![
-                text_input("Input coords format [x_float, y_float]", &self.challenge_d_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeD(s)).width(Length::Fixed(500.0)),
-                button("Set mode challenge D").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_d_fields) = self.challenge_d_fields {Mode::ChallengeD { target_coords: challenge_d_fields }} else {Mode::Inactive}})())),
-            ]).padding(10),
-            container(column![
-                text_input("Input coords format [[x1_float, y1_float], ..., [xn_float, yn_float]]", &self.free_challenge_content).on_input(|s| IcedMessage::ContentUpdateFieldFreeChallenge(s)).width(Length::Fixed(500.0)),
-                button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode((|| {if let Some(free_challenge_fields) = &self.free_challenge_fields {Mode::FreeChallenge { target_coords: free_challenge_fields.clone() }} else {Mode::Inactive}})())),
-            ]).padding(10),
-            ],
-            pick_list(&LocalisationMode::ALL[..], self.localisation_mode.clone(), IcedMessage::ChoseLocalisationMode).placeholder("Select localisation mode...")
-        ]).width(Length::Fill).into()
+        if self.challenge_done_popup.is_none() {
+            scrollable(row![
+                column![
+                text(format!("Current Mode: {}", self.mode)),
+                text(format!("Location: {:#?}", self.arena.localiser_location)),
+                canvas(&self.arena).height(500).width(500),
+                button("Exit").on_press(IcedMessage::Exit),
+                button("Set mode inactive").on_press(IcedMessage::ChangedMode(Mode::Inactive)),
+                button("Set mode manual").on_press(IcedMessage::ChangedMode(Mode::Manual)),
+                button("Perform wall test").on_press(IcedMessage::ChangedMode(Mode::WallTest)),
+                button("Perform pulse recording").on_press(IcedMessage::ChangedMode(Mode::PulseRecording)),
+                button("Set mode localisation").on_press(IcedMessage::ChangedMode(Mode::Localisation)),
+                container(column![
+                    text_input("Input coords format [x_float, y_float]", &self.challenge_a_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeA(s)).width(Length::Fixed(500.0)),
+                    button("Set mode challenge A").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_a_fields) = self.challenge_a_fields {Mode::ChallengeA { target_coords: challenge_a_fields }} else {Mode::Inactive}})())),
+                ]).padding(10),
+                container(column![
+                    text_input("Input coords format [[x1_float, y1_float], [x2_float, y2_float]]", &self.challenge_b_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeB(s)).width(Length::Fixed(500.0)),
+                    button("Set mode challenge B").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_b_fields) = self.challenge_b_fields {Mode::ChallengeB { target_coords_a: challenge_b_fields.0, target_coords_b: challenge_b_fields.1 }} else {Mode::Inactive}})())),
+                ]).padding(10),
+                container(column![
+                    text_input("Input coords format [x_float, y_float]", &self.challenge_c_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeC(s)).width(Length::Fixed(500.0)),
+                    button("Set mode challenge C").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_c_fields) = self.challenge_c_fields {Mode::ChallengeC { target_coords: challenge_c_fields }} else {Mode::Inactive}})())),
+                ]).padding(10),
+                container(column![
+                    text_input("Input coords format [x_float, y_float]", &self.challenge_d_content).on_input(|s| IcedMessage::ContentUpdateFieldChallengeD(s)).width(Length::Fixed(500.0)),
+                    button("Set mode challenge D").on_press(IcedMessage::ChangedMode((|| {if let Some(challenge_d_fields) = self.challenge_d_fields {Mode::ChallengeD { target_coords: challenge_d_fields }} else {Mode::Inactive}})())),
+                ]).padding(10),
+                container(column![
+                    text_input("Input coords format [[x1_float, y1_float], ..., [xn_float, yn_float]]", &self.free_challenge_content).on_input(|s| IcedMessage::ContentUpdateFieldFreeChallenge(s)).width(Length::Fixed(500.0)),
+                    button("Set mode Free Challenge").on_press(IcedMessage::ChangedMode((|| {if let Some(free_challenge_fields) = &self.free_challenge_fields {Mode::FreeChallenge { target_coords: free_challenge_fields.clone() }} else {Mode::Inactive}})())),
+                ]).padding(10),
+                ],
+                pick_list(&LocalisationMode::ALL[..], self.localisation_mode.clone(), IcedMessage::ChoseLocalisationMode).placeholder("Select localisation mode...")
+            ]).width(Length::Fill).into()
+        } else {
+            // TODO make popup better looking
+            center(text(
+                match self.challenge_done_popup.as_ref().unwrap() {
+                    Mode::Inactive => format!("Challenge Inactive Done"),
+                    Mode::Manual => format!("Challenge Manual Done"),
+                    Mode::WallTest => format!("Challenge WallTest Done"),
+                    Mode::PulseRecording => format!("Challenge PulseRecording Done"),
+                    Mode::Localisation => format!("Challenge Localisation Done"),
+                    Mode::ChallengeA { target_coords: _ } => format!("Challenge A Done"),
+                    Mode::ChallengeB { target_coords_a: _, target_coords_b: _ } => format!("Challenge B Done"),
+                    Mode::ChallengeC { target_coords: _ } => format!("Challenge C Done"),
+                    Mode::ChallengeD { target_coords: _ } => format!("Challenge D Done"),
+                    Mode::FreeChallenge { target_coords: _ } => format!("Challenge Free Done"),
+                }
+            ).size(24)).into()
+        }
     }
 
     pub fn update(&mut self, message: IcedMessage) -> Task<IcedMessage> {
@@ -351,9 +374,17 @@ impl IcedState {
                 Task::none()
             },
             IcedMessage::ChallengeDone => {
-                // TODO display popup or something?
-                self.update(IcedMessage::ChangedMode(Mode::default()))
-            }
+                self.challenge_done_popup = Some(self.mode.clone());
+                let _ = self.update(IcedMessage::ChangedMode(Mode::default()));
+                Task::future(async move {
+                    sleep(Duration::from_secs(3)).await;
+                    IcedMessage::RemovePopup
+                })
+            },
+            IcedMessage::RemovePopup => {
+                self.challenge_done_popup = None;
+                Task::none()
+            },
             IcedMessage::UpdatedLocaliserLocation(localiser_location) => {
                 self.arena.localiser_location = Some(localiser_location);
                 Task::none()
@@ -363,7 +394,7 @@ impl IcedState {
                 Task::none()
             },
             IcedMessage::UpdatedObstacles(obs) => {
-                self.arena.obstacles = obs;
+                self.arena.obstacles = Some(obs);
                 Task::none()
             },
             IcedMessage::ChoseLocalisationMode(localisation_mode) => {

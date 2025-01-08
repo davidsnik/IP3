@@ -13,6 +13,8 @@ pub const ARENA_HEIGHT: f64 = 4.61; // meters
 pub const CAR_WIDTH: f64 = 0.417;
 pub const CAR_LENGTH: f64 = 0.518;
 pub const CAR_HEIGHT: f64 = 0.248;
+pub const CAR_DIST_BEACON_TO_FRONT: f64 = 0.0; // TODO set const
+pub const CAR_DIST_FRONT_TO_ULTRASONE_DIST: f64 = 0.0; // TODO set const
 
 pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
 pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.6, 0.5);
@@ -76,10 +78,15 @@ pub const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 0.14;
 pub const AGRESSIVE: f64 = 1.0;
 pub const BREAKING: f64 = 0.02;
 pub const STARTING_VOLTAGE: f64 = 18.1;
+pub const STEERING_ANGLE_THRESHOLD: f64 = 0.1;
 
 pub const MINIMUM_FREQUENCY: f64 = -34.0;
 pub const MAXIMUM_FREQUENCY: f64 = 34.0;
 pub const FREQUENCY_DENSITY: usize = 21;
+
+pub const OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS: f64 = 0.0; // m // TODO SET
+pub const OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH: f64 = 0.25; // m // TODO SET
+pub const OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING: f64 = 0.05; // m // TODO SET
 
 lazy_static! {
     pub static ref OUTPUT_DIR: PathBuf = {

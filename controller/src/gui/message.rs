@@ -22,12 +22,13 @@ pub enum IcedMessage {
 
     ChangedMode(Mode),
     ChallengeDone,
+    RemovePopup,
     
     ChoseLocalisationMode(LocalisationMode),
 
     UpdatedLocaliserLocation(Location),
     UpdatedCarModelDataFrame(CarModelDataFrame),
-    UpdatedObstacles(Option<Vec<(f64, f64)>>),
+    UpdatedObstacles(Vec<(f64, f64)>),
 
     IcedEventOccured(iced::Event),
 

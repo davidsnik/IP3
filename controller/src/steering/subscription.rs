@@ -17,7 +17,7 @@ use crate::gui::{IcedMessage, Mode};
 use crate::serial::SerialSenderMessage;
 use crate::steering::carmodel::CarModel;
 use crate::steering::carsteering::{CarSteering, CarSteeringMode};
-use crate::steering::obstacle::ObstacleDetector;
+use crate::steering::obstacle::{ObstacleDetector, UltrasoneSide};
 
 use super::SteeringMessage;
 
@@ -82,7 +82,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     }
                     if let Some(cs) = &mut car_steering {
                         let obstacles = if let Some(odt) = &obstacle_detector {
-                            odt.predict_obstacle_positions()
+                            Some(odt.predict_obstacle_positions())
                         } else {
                             None
                         };
@@ -133,6 +133,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 },
                                 Mode::Manual => {
                                     car_model = Some(CarModel::default());
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                 },
                                 Mode::WallTest => {
                                     println!("performing wall test");
@@ -151,6 +152,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 Mode::PulseRecording => {},
                                 Mode::Localisation => {
                                     car_model = Some(CarModel::default());
+                                    obstacle_detector = Some(ObstacleDetector::default());
                                 },
                                 Mode::ChallengeA { target_coords } => {
                                     car_model = Some(CarModel::default());
@@ -256,7 +258,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             if let Some(obstacle_detector) = &mut obstacle_detector {
                                 let car_model = car_model.as_ref().unwrap();
                                 if let Some(frame) = car_model.get_latest_frame() {
-                                    obstacle_detector.set_ultrasone_left(dist, frame);
+                                    obstacle_detector.set_ultrasone(dist, frame, UltrasoneSide::Left);
                                 }
                             }
                         },
@@ -264,7 +266,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             if let Some(obstacle_detector) = &mut obstacle_detector {
                                 let car_model = car_model.as_ref().unwrap();
                                 if let Some(frame) = car_model.get_latest_frame() {
-                                    obstacle_detector.set_ultrasone_right(dist, frame);
+                                    obstacle_detector.set_ultrasone(dist, frame, UltrasoneSide::Right);
                                 }
                             }
                         },
