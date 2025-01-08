@@ -11,7 +11,7 @@ use crate::signal_processing::correlate::cross_correlate_signals;
 // maybe add the previous location as a parameter in the future?
 pub trait Localiser {
     fn new(initial_location: Option<Location>) -> Self;
-    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location;
+    async fn solve(&mut self, microphones_data: &MicrophonesData) -> Location;
 }
 pub struct CorrelationStaticRefLocaliser {
     previous_location: Location,
@@ -33,7 +33,7 @@ impl Localiser for CorrelationStaticRefLocaliser {
             a_matrix,
         }
     }
-    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
+    async fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
 
         // This method may support non-equal lengths in the future
         assert_eq!(microphones_data.data.len(), 5);
@@ -100,7 +100,7 @@ impl Localiser for CorrelationPairwiseLocaliser {
         }
     }
 
-    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
+    async fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
 
         // This method may support non-equal lengths in the future
         assert_eq!(microphones_data.data.len(), 5);
@@ -172,7 +172,7 @@ impl Localiser for CorrelationDynamicRefLocaliser {
         }
     }
 
-    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
+    async fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
 
         // This method may support non-equal lengths in the future
         assert_eq!(microphones_data.data.len(), 5);
@@ -228,18 +228,18 @@ impl Localiser for CorrelationDynamicRefLocaliser {
 
         let mut best_error = estimates[0].2;
         let mut best_index = 0;
-        println!("Dynamic ref correlation:");
-        println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
+        // println!("Dynamic ref correlation:");
+        // println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
 
         for (i, estimate) in estimates.iter().enumerate().skip(1) {
-            println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
+            // println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
             if estimate.2 < best_error {
                 best_error = estimate.2;
                 best_index = i;
             }
         }
 
-        println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+        // println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();
@@ -268,7 +268,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
         }
     }
 
-    fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
+    async fn solve(&mut self, microphones_data: &MicrophonesData) -> Location {
 
         let start_instant = Instant::now();
 
@@ -280,8 +280,6 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
 
         let ambiguity_finder = AmbiguityFunction::new(MINIMUM_FREQUENCY, MAXIMUM_FREQUENCY, FREQUENCY_DENSITY);
 
-        let tokio_runtime = tokio::runtime::Runtime::new().expect("Unable to create tokio runtime!");
-
         for reference_index in 0..5 {
             let input_signals = &microphones_data.data;
 
@@ -289,10 +287,12 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
 
             let mut channel_estimates_argmaxes = Vec::with_capacity(input_signals.len());
 
-            input_signals.iter().enumerate().for_each(|(i, signal)| {
+            for (i, signal) in input_signals.iter().enumerate() {
+
+            // input_signals.iter().enumerate().for_each(async |(i, signal)| {
                 if i != reference_index {
 
-                    let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index], &tokio_runtime);
+                    let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index]).await;
 
                     println!("Frequency shift: {}", frequency_shift);
 
@@ -301,7 +301,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
                 } else {
                     channel_estimates_argmaxes.push(0.0);
                 }
-            });
+            }
 
             let mut mic_distances = Vector4::new(0.0, 0.0, 0.0, 0.0);
 

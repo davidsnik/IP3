@@ -34,7 +34,7 @@ impl AmbiguityFunction {
         }
     }
 
-    pub fn find_peak(&self, signal_one: &[f64], signal_two: &[f64], tokio_runtime: &Runtime) -> (usize, f64){ // index and frequency shift
+    pub async fn find_peak(&self, signal_one: &[f64], signal_two: &[f64]) -> (usize, f64){ // index and frequency shift
 
         // let mut cross_ambiguity_surface: Vec<Vec<f64>> = vec![Vec::with_capacity(signal_one.len()); self.frequencies.len()];
         let mut fft_planner: FftPlanner<f64> = FftPlanner::new();
@@ -67,63 +67,62 @@ impl AmbiguityFunction {
         let (tx, rx): (Sender<(usize, f64)>, Receiver<(usize, f64)>) = tokio::sync::oneshot::channel();
         let frequencies = self.frequencies.clone();
 
-        tokio_runtime.spawn(async move {
-            for frequency in frequencies {
-                let complex_signal_one = complex_signal_one_arc.clone();
-                let complex_signal_two = complex_signal_two_arc.clone();
+        for frequency in frequencies {
+            let complex_signal_one = complex_signal_one_arc.clone();
+            let complex_signal_two = complex_signal_two_arc.clone();
 
-                join_set.spawn(async move {
-                    // println!("freq: {}", frequency);
+            join_set.spawn(async move {
+                // println!("freq: {}", frequency);
 
-                    let mut shifted_signal_one = frequency_shift(&*complex_signal_one, frequency, MICROPHONE_SAMPLE_FREQ);
+                let mut shifted_signal_one = frequency_shift(&*complex_signal_one, frequency, MICROPHONE_SAMPLE_FREQ);
 
-                    shifted_signal_one.append(&mut vec![Complex::new(0.0, 0.0); output_length - shifted_signal_one.len()]);
-                    // fft_input_signal_2.append(&mut vec![Complex::new(0.0, 0.0); output_length - signal_two_len]);
+                shifted_signal_one.append(&mut vec![Complex::new(0.0, 0.0); output_length - shifted_signal_one.len()]);
+                // fft_input_signal_2.append(&mut vec![Complex::new(0.0, 0.0); output_length - signal_two_len]);
 
-                    let mut new_fft_planner: FftPlanner<f64> = FftPlanner::new();
-                    let fft = new_fft_planner.plan_fft_forward(output_length);
+                let mut new_fft_planner: FftPlanner<f64> = FftPlanner::new();
+                let fft = new_fft_planner.plan_fft_forward(output_length);
 
-                    fft.process(&mut shifted_signal_one);
-                    let mut frequency_domain_product: Vec<Complex<f64>> = vec![Complex::new(0.0, 0.0); output_length];
+                fft.process(&mut shifted_signal_one);
+                let mut frequency_domain_product: Vec<Complex<f64>> = vec![Complex::new(0.0, 0.0); output_length];
 
-                    for i in 0..output_length{
-                        let new_value = shifted_signal_one[i] * complex_signal_two[i];
-                        frequency_domain_product[i] = new_value;
+                for i in 0..output_length{
+                    let new_value = shifted_signal_one[i] * complex_signal_two[i];
+                    frequency_domain_product[i] = new_value;
+                }
+
+                let ifft = new_fft_planner.plan_fft_inverse(output_length);
+
+                ifft.process(&mut frequency_domain_product);
+
+                let output = frequency_domain_product.iter()
+                    .map(|complex| complex.abs())
+                    .collect::<Vec<f64>>();
+
+                return (frequency, output);
+            });
+        }
+
+
+        for (frequency, output_vec) in join_set.join_all().await {
+            for (correlation_index, &element) in output_vec.iter().enumerate() {
+                if element > max {
+                    max = element;
+                    argmax = correlation_index;
+
+                    if correlation_index >= signal_one_len {
+                        argmax = correlation_index - signal_one_len;
+                    } else {
+                        argmax = correlation_index + signal_one_len - 1;
                     }
 
-                    let ifft = new_fft_planner.plan_fft_inverse(output_length);
-
-                    ifft.process(&mut frequency_domain_product);
-
-                    let output = frequency_domain_product.iter()
-                        .map(|complex| complex.abs())
-                        .collect::<Vec<f64>>();
-
-                    return (frequency, output);
-                });
-            }
-
-
-            for (frequency, output_vec) in join_set.join_all().await {
-                for (correlation_index, &element) in output_vec.iter().enumerate() {
-                    if element > max {
-                        max = element;
-                        argmax = correlation_index;
-
-                        if correlation_index >= signal_one_len {
-                            argmax = correlation_index - signal_one_len;
-                        } else {
-                            argmax = correlation_index + signal_one_len - 1;
-                        }
-
-                        freq_shift_of_max = frequency;
-                    }
+                    freq_shift_of_max = frequency;
                 }
             }
-            tx.send((argmax, freq_shift_of_max)).expect("Unable to send result of ambiguity function!");
-        });
-
-        let result = rx.blocking_recv().expect("Unable to receive result of ambiguity function!");
+        }
+            // tx.send((argmax, freq_shift_of_max)).expect("Unable to send result of ambiguity function!");
+        
+        let result = (argmax, freq_shift_of_max);
+        // let result = rx.blocking_recv().expect("Unable to receive result of ambiguity function!");
 
         result
 

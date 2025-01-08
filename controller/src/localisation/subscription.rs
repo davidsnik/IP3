@@ -70,10 +70,10 @@ fn localisation_worker() -> impl Stream<Item = IcedMessage> {
                     let location = match &localisation_mode {
                         Some(mode) => {
                             match mode {
-                                LocalisationMode::StaticRefCorrelation => {static_ref_localiser.solve(&microphone_data)},
-                                LocalisationMode::PairwiseCorrelation => {pairwise_localiser.solve(&microphone_data)},
-                                LocalisationMode::DynamicRefCorrelation => {dynamic_ref_localiser.solve(&microphone_data)},
-                                LocalisationMode::AmbiguityDynamicRef => {ambiguity_dyn_ref_localiser.solve(&microphone_data)}
+                                LocalisationMode::StaticRefCorrelation => {static_ref_localiser.solve(&microphone_data).await},
+                                LocalisationMode::PairwiseCorrelation => {pairwise_localiser.solve(&microphone_data).await},
+                                LocalisationMode::DynamicRefCorrelation => {dynamic_ref_localiser.solve(&microphone_data).await},
+                                LocalisationMode::AmbiguityDynamicRef => {ambiguity_dyn_ref_localiser.solve(&microphone_data).await}
                             }
                         },
                         None => {continue;}

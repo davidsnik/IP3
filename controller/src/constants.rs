@@ -20,7 +20,7 @@ pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
 pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.61, 0.5);
 pub const MIC3_POS: (f64, f64, f64) = (4.595, 4.61, 0.5);
 pub const MIC4_POS: (f64, f64, f64) = (4.595, 0.0, 0.5);
-pub const MIC5_POS: (f64, f64, f64) = (-0.2, 2.315, 0.79);
+pub const MIC5_POS: (f64, f64, f64) = (0.0, 2.315, 0.79);
 
 pub const ULTRASONE_REQUEST_INTERVAL: u64 = 100; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 1000; // ms
@@ -78,12 +78,12 @@ pub const CAR_SPEED_TO_M_PER_SECOND_RATIO: f64 = 0.14;
 pub const AGRESSIVE: f64 = 1.0;
 pub const BREAKING: f64 = 0.02;
 pub const STARTING_VOLTAGE: f64 = 18.1;
-pub const STEERING_ANGLE_THRESHOLD: f64 = 0.1;
+pub const STEERING_ANGLE_THRESHOLD: f64 = 0.5;
 pub const CAR_MODEL_MIN_LOCALISATION_DIST: f64 = 0.03;
 
-pub const MINIMUM_FREQUENCY: f64 = -34.0;
-pub const MAXIMUM_FREQUENCY: f64 = 34.0;
-pub const FREQUENCY_DENSITY: usize = 101;
+pub const MINIMUM_FREQUENCY: f64 = -20.0;
+pub const MAXIMUM_FREQUENCY: f64 = 20.0;
+pub const FREQUENCY_DENSITY: usize = 21;
 
 pub const OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS: f64 = 0.05; // m // TODO SET
 pub const OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH: f64 = 0.25; // m // TODO SET

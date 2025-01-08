@@ -10,7 +10,6 @@ pub struct CarModelDataFrame {
     pub position: (f64, f64), // m m
     pub orientation: f64, // rad
     pub speed: f64, // m/s
-    pub radius: f64,
 }
 
 impl CarModelDataFrame {
@@ -19,7 +18,6 @@ impl CarModelDataFrame {
             position: (0.0, 0.0),
             orientation: 0.0,
             speed: 0.0,
-            radius: 0.0
         }
     }
 }
@@ -47,7 +45,7 @@ impl CarModel {
 
         let (last_localisation_pos, last_localisation_instant) = self.latest_received_positions.last().unwrap();
         let (second_last_locilisation_pos, second_last_locilisation_instant) = self.latest_received_positions[self.latest_received_positions.len() - 2];
-        
+
         let mut model = CarModelDataFrame::empty();
         let (last_frame, last_instant) = if let Some((last_car_model_frame, last_car_model_instant)) = self.latest_calculated_model_data_frames.last() {
             if last_car_model_instant.elapsed() < last_localisation_instant.elapsed() {
@@ -102,15 +100,18 @@ impl CarModel {
         let mut radians = 0.0; 
 
         let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
+        
 
-
-        if (steering_angle.abs() < STEERING_ANGLE_THRESHOLD) && (loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST) {
-            net_distance = average_speed * last_update_ran_time_passed.as_millis() as f64 * 1.0e-3;
+        if steering_angle.abs() < STEERING_ANGLE_THRESHOLD {
+            net_distance = average_speed * (last_update_ran_time_passed.as_millis() as f64) * 1.0e-3;
             let x_diff: f64 = last_localisation_pos.0 - second_last_locilisation_pos.0;
             let y_diff: f64 = last_localisation_pos.1 - second_last_locilisation_pos.1;
             
-            let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
-            new_car_model_data_frame.orientation = angle;
+            if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
+                let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
+                new_car_model_data_frame.orientation = angle;
+                
+            }
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
 
@@ -122,7 +123,6 @@ impl CarModel {
         else {
             new_car_model_data_frame.orientation = last_frame.orientation;
             let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
-            new_car_model_data_frame.radius = radius;
             radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
 
             let mut net_distance_x = radius * radians.cos() - radius;
@@ -146,11 +146,12 @@ impl CarModel {
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
-        if len != 0 {
+        /*if len != 0 {
             Some(self.latest_calculated_model_data_frames[len-1].0.clone())
         } else {
             None
-        }
+        }*/
+        None
     }
 
     pub fn set_position(&mut self, position: (f64, f64)) {
