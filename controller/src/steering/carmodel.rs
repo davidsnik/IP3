@@ -122,7 +122,12 @@ impl CarModel {
         } 
         else {
             new_car_model_data_frame.orientation = last_frame.orientation;
-            let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
+            if steering_angle.sin() == 0 {
+                let radius = 0.0;
+            }
+            else{
+                let radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
+            }
             radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
 
             let mut net_distance_x = radius * radians.cos() - radius;

@@ -71,7 +71,7 @@ pub const STEERING_CAR_STEERING_INTERVAL: u64 = 50; // ms
 
 pub const ACCEL_CONSTANT_A: f64 = 0.01;
 pub const ACCEL_CONSTANT_B: f64 = 0.00000001;
-pub const LENGTH_BETWEEN_AXIS: f64 = 34.0;
+pub const LENGTH_BETWEEN_AXIS: f64 = 0.34;
 pub const ERROR_CONSTANT_A: f64 = 0.01;
 pub const ERROR_CONSTANT_B: f64 = 0.001;
 pub const CAR_SPEED_TO_M_PER_SECOND_RATIO: f64 = 0.14;
