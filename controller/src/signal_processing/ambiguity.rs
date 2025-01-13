@@ -64,7 +64,7 @@ impl AmbiguityFunction {
 
         let complex_signal_one_arc: Arc<Vec<Complex64>> = Arc::from(complex_signal_one);
         let complex_signal_two_arc: Arc<Vec<Complex64>> = Arc::from(complex_signal_two);
-        let (tx, rx): (Sender<(usize, f64)>, Receiver<(usize, f64)>) = tokio::sync::oneshot::channel();
+        // let (tx, rx): (Sender<(usize, f64)>, Receiver<(usize, f64)>) = tokio::sync::oneshot::channel();
         let frequencies = self.frequencies.clone();
 
         for frequency in frequencies {
@@ -83,11 +83,11 @@ impl AmbiguityFunction {
                 let fft = new_fft_planner.plan_fft_forward(output_length);
 
                 fft.process(&mut shifted_signal_one);
-                let mut frequency_domain_product: Vec<Complex<f64>> = vec![Complex::new(0.0, 0.0); output_length];
+                let mut frequency_domain_product: Vec<Complex<f64>> = Vec::with_capacity(output_length);
 
                 for i in 0..output_length{
                     let new_value = shifted_signal_one[i] * complex_signal_two[i];
-                    frequency_domain_product[i] = new_value;
+                    frequency_domain_product.push(new_value);
                 }
 
                 let ifft = new_fft_planner.plan_fft_inverse(output_length);

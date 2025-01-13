@@ -58,11 +58,11 @@ pub fn cross_correlate_signals(signal_one: &[f64], signal_two: &[f64]) -> Vec<f6
     //          }
     //  });
 
-    let mut frequency_domain_product: Vec<Complex<f64>> = vec![Complex64::new(0.0, 0.0); output_length];
+    let mut frequency_domain_product: Vec<Complex<f64>> = Vec::with_capacity(output_length);
 
     for i in 0..output_length{
         let new_value = fft_input_signal_1[i] * fft_input_signal_2[i].conj();
-        frequency_domain_product[i] = (new_value);
+        frequency_domain_product.push(new_value)
     }
 
     let ifft = planner.plan_fft_inverse(output_length);
