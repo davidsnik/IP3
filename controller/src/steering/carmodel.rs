@@ -98,6 +98,7 @@ impl CarModel {
 
         let mut new_car_model_data_frame = CarModelDataFrame::empty();
         let mut radians = 0.0; 
+        let mut radius = 0.0;
 
         let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
         
@@ -122,7 +123,7 @@ impl CarModel {
         } 
         else {
             new_car_model_data_frame.orientation = last_frame.orientation;
-            if steering_angle.sin() == 0 {
+            if steering_angle.sin() == 0.0 {
                 let radius = 0.0;
             }
             else{
@@ -151,12 +152,12 @@ impl CarModel {
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
-        /*if len != 0 {
+        if len != 0 {
             Some(self.latest_calculated_model_data_frames[len-1].0.clone())
         } else {
             None
-        }*/
-        None
+        }
+        //None
     }
 
     pub fn set_position(&mut self, position: (f64, f64)) {
