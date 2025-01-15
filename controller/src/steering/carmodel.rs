@@ -131,6 +131,11 @@ impl CarModel {
             net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
 
             new_car_model_data_frame.orientation = last_frame.orientation + radians;
+
+            let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
+
+            end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
+
         }
     
 
