@@ -77,9 +77,9 @@ impl CarModel {
 
         let last_speed_calculated = last_frame.speed;
 
-        if ((last_speed_calculated >= (target_speed).abs()) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
-            average_speed = target_speed;
-            end_speed = target_speed;
+        if ((last_speed_calculated >= ((target_speed).abs() - 0.2)) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
+            average_speed = last_speed_calculated;
+            end_speed = last_speed_calculated;
         }
         else {
             end_speed = last_speed_calculated + (acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3));
@@ -105,7 +105,7 @@ impl CarModel {
             
             if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
                 let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
-                new_car_model_data_frame.orientation = angle;
+                    new_car_model_data_frame.orientation = angle;
                 
             }
             else{
