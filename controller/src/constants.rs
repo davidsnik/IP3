@@ -78,7 +78,7 @@ pub const CAR_SPEED_TO_M_PER_SECOND_RATIO: f64 = 0.14;
 pub const AGRESSIVE: f64 = 1.0;
 pub const BREAKING: f64 = 0.02;
 pub const STARTING_VOLTAGE: f64 = 18.1;
-pub const STEERING_ANGLE_THRESHOLD: f64 = 0.02;
+pub const STEERING_ANGLE_THRESHOLD: f64 = 0.04;
 pub const CAR_MODEL_MIN_LOCALISATION_DIST: f64 = 0.1;
 
 pub const MINIMUM_FREQUENCY: f64 = -20.0;

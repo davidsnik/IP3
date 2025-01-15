@@ -94,7 +94,7 @@ impl CarModel {
         let mut net_distance = 0.0;
         
         let last_sent_steering_pwm = self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0;
-        let steering_angle = (150 - last_sent_steering_pwm) as f64 * (0.2/50.0);
+        let steering_angle = (150 - last_sent_steering_pwm) as f64 * (0.41/50.0);
 
         let mut new_car_model_data_frame = CarModelDataFrame::empty();
         let mut radians = 0.0; 
