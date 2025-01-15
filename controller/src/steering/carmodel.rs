@@ -69,7 +69,7 @@ impl CarModel {
         
         let last_update_ran_time_passed = instant_now - last_instant;
 
-        let acceleration = ACCEL_CONSTANT_A + ACCEL_CONSTANT_B * self.latest_received_voltages.last().unwrap_or(&(0.0, instant_now)).0.powi(2) as f64;
+        let acceleration = (ACCEL_CONSTANT_A + ACCEL_CONSTANT_B * self.latest_received_voltages.last().unwrap_or(&(0.0, instant_now)).0.powi(2) as f64) * (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64;
         let target_speed = (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64 * CAR_SPEED_TO_M_PER_SECOND_RATIO;
 
         let mut average_speed = 0.0;
@@ -137,7 +137,9 @@ impl CarModel {
             end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
 
         }
-    
+        
+
+
 
         new_car_model_data_frame.position.0 = last_frame.position.0 + net_distance * new_car_model_data_frame.orientation.cos();
         new_car_model_data_frame.position.1 = last_frame.position.1 + net_distance * new_car_model_data_frame.orientation.sin();
