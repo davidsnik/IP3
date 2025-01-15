@@ -9,8 +9,11 @@ mod signal_processing;
 
 use byteorder::{BigEndian, WriteBytesExt};
 use signal_processing::correlate::{self, cross_correlate_signals};
+use steering::carmodel::CarModelDataFrame;
+use steering::carsteering::{CarSteering, CarSteeringMode};
 use util::plot::plot_vector;
 use util::wav::wav_file_to_channel;
+use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -22,7 +25,7 @@ use constants::MIC2_POS;
 use constants::MIC3_POS;
 use constants::MIC4_POS;
 use constants::MIC5_POS;
-use gui::IcedState;
+use gui::{IcedState, Mode};
 use util::mic::{pa_list_audio_devices, pa_save_recordings};
 
 
@@ -39,6 +42,14 @@ fn main() {
             plot_vector(&correlation, &MIC_RECORDING_OUTPUT_DIR.join(Path::new("corellation")).join(Path::new(&format!("corellation_plot_{}_{}.png", i, j))), &format!("corellation plot {} {}", i, j), "n", "magnitude", None).unwrap();
         }
     }*/
+
+    /*let mut steering = CarSteering::new(CarSteeringMode::ChallengeA { target_coords: (2.5, 2.5) });
+    let data = CarModelDataFrame {
+        position: (2.0, 2.0),
+        orientation: PI / 2.0,
+        speed: 2.0,
+    };
+    println!("{:?}", steering.steer(Some(data), Some(vec![])));*/
     
     iced::application("KITT Controller", IcedState::update, IcedState::view)
     .subscription(IcedState::subscription)

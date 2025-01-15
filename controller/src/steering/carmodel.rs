@@ -163,12 +163,11 @@ impl CarModel {
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
-        /*if len != 0 {
+        if len != 0 {
             Some(self.latest_calculated_model_data_frames[len-1].0.clone())
         } else {
             None
-        }*/
-        None
+        }
     }
 
     pub fn set_position(&mut self, position: (f64, f64)) {

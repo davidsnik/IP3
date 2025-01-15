@@ -1,11 +1,10 @@
 use tokio::time::Instant;
 
-use std::f64::r#const::PI;
+use std::f64::consts::PI;
 
-use crate::serial::SerialSenderMessage;
+use crate::{constants::LENGTH_BETWEEN_AXIS, gui::Mode, serial::SerialSenderMessage};
 
 use super::carmodel::CarModelDataFrame;
-
 pub enum CarSteeringMode {
     ChallengeA { // navigate from start to point A
         target_coords: (f64, f64)
@@ -29,38 +28,56 @@ pub enum CarSteeringMode {
 pub struct CarSteering {
     steering_mode: CarSteeringMode,
 
-    latest_send_wheel_pwm: Option<u8>,
-    latest_send_steering_pwm: Option<u8>,
+    latest_send_wheel_pwm: u8,
+    latest_send_steering_pwm: u8,
 }
 
 impl CarSteering {
     pub fn new(steering_mode: CarSteeringMode) -> Self {
         Self { 
             steering_mode, 
-            latest_send_wheel_pwm: None,
-            latest_send_steering_pwm: None,
+            latest_send_wheel_pwm: 150,
+            latest_send_steering_pwm: 150,
         }
     }
 
-    pub fn dubins(start_point: (f64, f64), target_coords: (f64, f64), car_data: Option<CarModelDataFrame>) -> f64 {
+    pub fn dubins(&self, start_point: (f64, f64), target_coords: (f64, f64), car_data: &CarModelDataFrame) -> f64 {
         let mut rsr = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-        let mut rsl = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        //let mut rsl = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 
-        let mut i = 1.0;
-        while i <= 8.0 {
-            let mut angle = car_data.orientation - i * 0.25 * PI;
-            let straight_length_rsr: f64 = ((target_coords.0 - car_data.radius * angle.sin() - start_point.0).powf(2.0) + (target_coords.1 + car_data.radius * angle.cos() - car_data.radius - start_point.1).powf(2.0)).powf(0.5);
-            let straight_length_rsl: f64 = ((target_coords.0 - car_data.radius * angle.sin() - car_data.radius - start_point.0).powf(2.0) + (target_coords.1 + car_data.radius * angle.cos() - start_point.1).powf(2.0) - (4.0 * car_data.radius).powf(2.0)).powf(0.5);
-            rsr[i] = straight_length_rsr + angle * car_data.radius;
-            rsl[i] = straight_length_rsl - (2.0 * ((target_coords.1 + car_data.radius * angle.cos() - start_point.1) / (target_coords.0 - car_data.radius * angle.sin() - car_data.radius - start_point.0).atan2() + (2.0 * car_data.radius) / (straight_length_rsl)).atan2()) * car_data.radius;
-            i += 1.0;
+        let radius = LENGTH_BETWEEN_AXIS / (0.41 as f64).sin();
+
+        let mut i = 0;
+        while i <= 7 {
+            let angle = car_data.orientation - (i as f64) * 0.25 * PI;
+            let x = target_coords.0 - start_point.0;
+            let y = target_coords.1 - start_point.1;
+
+            rsr[i] = {
+                let ls = ((x - radius * angle.sin()).powi(2) + (y + radius * angle.cos() - radius).powi(2)).sqrt();
+                let teta1 = (y + radius * angle.cos() - radius).atan2(x - radius * angle.sin()) % (2.0 * PI);
+                let teta2 = (angle - teta1) % (2.0 * PI);
+                ls + radius * (teta1 + teta2)
+            };
+
+
+            /*rsl[i] = {
+                let lcc = ((x - radius * angle.sin() - radius).powi(2) + (y + radius * angle.cos())).sqrt();
+                let ls = (lcc.powi(2) - 4.0 * radius.powi(2)).sqrt();
+                let zeta1 = (y + radius * angle.cos()).atan2(x - radius * angle.sin() - radius);
+                let zeta2 = (2.0 * radius).atan2(ls);
+                let teta1 = (-zeta1 + zeta2 + (car_data.orientation)) % (2.0 * PI);
+                let teta2 = (angle + teta1 - (car_data.orientation)) % (2.0 * PI);
+                ls + (teta1 + teta2) * radius
+            };*/
+            i += 1;
         }
 
-        let min_rsr = *rsr.iter().min().unwrap();
-        let min_rsl = *rsl.iter().min().unwrap();
-        let dubins_path = 0.0;
+        let min_rsr = rsr.into_iter().min_by(|a, b| a.partial_cmp(b).expect("Tried to compare a NaN")).unwrap();
+        //let min_rsl = rsl.into_iter().min_by(|a, b| a.partial_cmp(b).expect("Tried to compare a NaN")).unwrap();
+        let mut dubins_path = min_rsr;
 
-        if min_rsr < min_rsl {
+        /*if min_rsr < min_rsl {
             dubins_path = min_rsr;
         }
         else if min_rsr > min_rsl {
@@ -68,7 +85,7 @@ impl CarSteering {
         }
         else {
             dubins_path = min_rsr;
-        }
+        }*/
 
         return dubins_path;
     }
@@ -78,13 +95,13 @@ impl CarSteering {
         let g_cost;
 
         if direction == 1 {
-            g_cost = 10.0;
+            g_cost = 10.0e-2;
         }
         else if direction == -1 {
-            g_cost = 20.0;
+            g_cost = 10.0e-2;
         }
         else {
-            g_cost = 10.0364;
+            g_cost = 10.0364e-2;
         }
 
         let total_cost = g_cost + h_dubin;
@@ -132,17 +149,30 @@ impl CarSteering {
     } */
 
     pub fn steer(&mut self, latest_frame: Option<CarModelDataFrame>, latest_obstacles: Option<Vec<(f64, f64)>>) -> Option<Vec<SerialSenderMessage>> { // returns none if finished
-        let end_point = self.steering_mode.ChallengeA.target_coords; //select a challenge don't know how
+        if latest_frame.is_none() {
+            return Some(vec![])
+        }
+        let latest_frame = latest_frame.unwrap();
 
-        let mut next_straight = (latest_frame.position.0 + 10 * latest_frame.orientation.cos(), latest_frame.position.1 + 10 * latest_frame.orientation.sin()); 
-        let mut next_left = (latest_frame.position.0 + 10 * latest_frame.orientation.cos() - 0.74 * latest_frame.orientation.sin(), latest_frame.position.1 + 10 * latest_frame.orientation.sin() + 0.74 * latest_frame.orientation.cos());
-        let mut next_right = (latest_frame.position.0 + 10 * latest_frame.orientation.cos() + 0.74 * latest_frame.orientation.sin(), latest_frame.position.1 + 10 * latest_frame.orientation.sin() + 0.74 * latest_frame.orientation.sin());
-        let mut next_back =  (-latest_frame.position.0 + 10 * latest_frame.orientation.cos(), -latest_frame.position.1 + 10 * latest_frame.orientation.sin());
+        
+        let end_point = match &self.steering_mode {
+            CarSteeringMode::ChallengeA { target_coords } => vec![*target_coords],
+            CarSteeringMode::ChallengeB { target_coords_a, target_coords_b } => vec![*target_coords_a, *target_coords_b],
+            CarSteeringMode::ChallengeC { target_coords } => vec![*target_coords],
+            CarSteeringMode::ChallengeD { target_coords } => vec![*target_coords],
+            CarSteeringMode::FreeChallenge { target_coords } => target_coords.clone(),
+        };
+        let end_point = end_point[0];
 
-        let mut dubin_straight = Self::dubins(next_straight, end_point, latest_frame.orientation);
-        let mut dubin_left = Self::dubins(next_left, end_point, latest_frame.orientation);
-        let mut dubin_right = Self::dubins(next_right, end_point, latest_frame.orientation);
-        let mut dubin_back = Self::dubins(next_back, end_point, latest_frame.orientation);
+        let mut next_straight = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin()); 
+        let mut next_left = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos() - 0.74e-2 * latest_frame.orientation.sin(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin() + 0.74e-2 * latest_frame.orientation.cos());
+        let mut next_right = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos() + 0.74e-2 * latest_frame.orientation.sin(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin() + 0.74e-2 * latest_frame.orientation.sin());
+        let mut next_back =  (-latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos(), -latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin());
+
+        let mut dubin_straight = Self::pyth_distance(next_straight, end_point);
+        let mut dubin_left = Self::pyth_distance(next_left, end_point);
+        let mut dubin_right = Self::pyth_distance(next_right, end_point);
+        let mut dubin_back = Self::pyth_distance(next_back, end_point);
 
         let mut cost_straight = Self::cost_node(dubin_straight, 1);
         let mut cost_left = Self::cost_node(dubin_left, 0);
@@ -152,30 +182,29 @@ impl CarSteering {
         let mut command_send;
         let mut pyth_distance = ((latest_frame.position.0 - end_point.0).powi(2) + (latest_frame.position.1 - end_point.1).powi(2)).powf(0.5);
 
-        if pyth_distance < 5 {
-            command_send = ("M150", "R150");
+        if pyth_distance < 5.0e-2 {
+            command_send = None;
         }
         else {
             let costs = [&cost_straight, &cost_left, &cost_right, &cost_back];
             let min_index = costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();    
-            match min_index {
-                0 => {("M160", "R150")},
-                1 => {("M160", "R135")},
-                2 => {("M160", "R165")},
-                3 => {("M140", "R150")},
+            command_send = match min_index {
+                0 => {Some(vec![SerialSenderMessage::ChangeMotorPWM(160), SerialSenderMessage::ChangeDirectionPWM(150)])},
+                1 => {Some(vec![SerialSenderMessage::ChangeMotorPWM(160), SerialSenderMessage::ChangeDirectionPWM(200)])},
+                2 => {Some(vec![SerialSenderMessage::ChangeMotorPWM(160), SerialSenderMessage::ChangeDirectionPWM(100)])},
+                3 => {Some(vec![SerialSenderMessage::ChangeMotorPWM(140), SerialSenderMessage::ChangeDirectionPWM(150)])},
                 _ => panic!()
-            }
-            command_send = min_index;
+            };     
         }
 
         return command_send;
     }
 
     pub fn set_wheel_pwm(&mut self, pwm: u8) {
-        self.latest_send_wheel_pwm = Some(pwm);
+        self.latest_send_wheel_pwm = pwm;
     }
 
     pub fn set_steering_pwm(&mut self, pwm: u8) {
-        self.latest_send_steering_pwm = Some(pwm);
+        self.latest_send_steering_pwm = pwm;
     }
 }

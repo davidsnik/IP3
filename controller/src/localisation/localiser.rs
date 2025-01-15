@@ -294,7 +294,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
 
                     let (argmax, frequency_shift) = ambiguity_finder.find_peak(signal, &input_signals[reference_index]).await;
 
-                    println!("Frequency shift: {}", frequency_shift);
+                    // println!("Frequency shift: {}", frequency_shift);
 
                     channel_estimates_argmaxes.push(argmax as f64 - shift);
 
@@ -328,18 +328,18 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
 
         let mut best_error = estimates[0].2;
         let mut best_index = 0;
-        println!("Dynamic ref ambiguity:");
-        println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
+        // println!("Dynamic ref ambiguity:");
+        // println!("1. x: {}, y: {}, err: {}", estimates[0].0, estimates[0].1, estimates[0].2);
 
         for (i, estimate) in estimates.iter().enumerate().skip(1) {
-            println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
+            // println!("{}. x: {}, y: {}, err: {}", i+1, estimate.0, estimate.1, estimate.2);
             if estimate.2 < best_error {
                 best_error = estimate.2;
                 best_index = i;
             }
         }
 
-        println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
+        // println!("Best: x: {}, y: {}, err: {}", estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();

@@ -68,7 +68,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         car_model.update();
 
                         if let Some(frame) = car_model.get_latest_frame() {
-                            println!("frame: {:?}", frame);
+                            //println!("frame: {:?}", frame);
                             if let Err(errmsg) = output.send(IcedMessage::UpdatedCarModelDataFrame(frame)).await {
                                 println!("Failed to send message over output channel in steering worker stream {}", errmsg);
                                 println!("Steering worker exiting...");
@@ -220,6 +220,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                         SteeringMessage::SerialSendConfirmation(message) => {
                             match message {
                                 SerialSenderMessage::ChangeMotorPWM(pwm) => {
+                                    println!("Changed motor pwm: {}", pwm);
                                     if let Some(car_model) = &mut car_model {
                                         car_model.set_wheel_pwm(pwm);
                                     }
@@ -228,6 +229,7 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                     }
                                 },
                                 SerialSenderMessage::ChangeDirectionPWM(pwm) => {
+                                    println!("Changed steering pwm: {}", pwm);
                                     if let Some(car_model) = &mut car_model {
                                         car_model.set_steering_pwm(pwm);
                                     }
