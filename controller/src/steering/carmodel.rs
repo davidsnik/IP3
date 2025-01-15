@@ -77,13 +77,9 @@ impl CarModel {
 
         let last_speed_calculated = last_frame.speed;
 
-        if ((last_speed_calculated >= target_speed) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
+        if ((last_speed_calculated >= (target_speed).abs()) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
             average_speed = target_speed;
             end_speed = target_speed;
-        }
-        else if target_speed < 0.0 {
-            end_speed = last_speed_calculated - (acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3));
-            average_speed = (end_speed + last_speed_calculated)/2.0;
         }
         else {
             end_speed = last_speed_calculated + (acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3));
@@ -102,7 +98,7 @@ impl CarModel {
         let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
         
 
-        if steering_angle.abs() < STEERING_ANGLE_THRESHOLD {
+        if (steering_angle.abs() < STEERING_ANGLE_THRESHOLD) || (len(self.latest_received_positions) < 5) {
             net_distance = average_speed * (last_update_ran_time_passed.as_millis() as f64) * 1.0e-3;
             let x_diff: f64 = last_localisation_pos.0 - second_last_locilisation_pos.0;
             let y_diff: f64 = last_localisation_pos.1 - second_last_locilisation_pos.1;
