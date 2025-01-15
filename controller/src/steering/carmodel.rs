@@ -77,16 +77,16 @@ impl CarModel {
 
         let last_speed_calculated = last_frame.speed;
 
-        if (last_speed_calculated >= target_speed && target_speed > 0.0) || (last_speed_calculated <= target_speed && target_speed < 0.0) {
+        if ((last_speed_calculated >= target_speed) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
             average_speed = target_speed;
             end_speed = target_speed;
         }
         else if target_speed < 0.0 {
-            end_speed = last_speed_calculated - acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
+            end_speed = last_speed_calculated - (acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3));
             average_speed = (end_speed + last_speed_calculated)/2.0;
         }
         else {
-            end_speed = last_speed_calculated + acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
+            end_speed = last_speed_calculated + (acceleration * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3));
             average_speed = (end_speed + last_speed_calculated)/2.0;
         }
 
@@ -94,11 +94,10 @@ impl CarModel {
         let mut net_distance = 0.0;
         
         let last_sent_steering_pwm = self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0;
-        let steering_angle = (150 - last_sent_steering_pwm) as f64 * (30.0/50.0);
+        let steering_angle = (150 - last_sent_steering_pwm) as f64 * (0.2/50.0);
 
         let mut new_car_model_data_frame = CarModelDataFrame::empty();
         let mut radians = 0.0; 
-        let mut radius = 0.0;
 
         let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
         
@@ -122,13 +121,7 @@ impl CarModel {
 
         } 
         else {
-            new_car_model_data_frame.orientation = last_frame.orientation;
-            if steering_angle.sin() == 0.0 {
-                let radius = 0.0;
-            }
-            else{
-                let radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
-            }
+            let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
             radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
 
             let mut net_distance_x = radius * radians.cos() - radius;
@@ -137,7 +130,7 @@ impl CarModel {
             net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
         }
     
-        new_car_model_data_frame.orientation = new_car_model_data_frame.orientation + radians;
+        new_car_model_data_frame.orientation = last_frame.orientation + radians;
 
         new_car_model_data_frame.position.0 = last_frame.position.0 + net_distance * new_car_model_data_frame.orientation.cos();
         new_car_model_data_frame.position.1 = last_frame.position.1 + net_distance * new_car_model_data_frame.orientation.sin();
@@ -152,12 +145,12 @@ impl CarModel {
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
-        if len != 0 {
+        /*if len != 0 {
             Some(self.latest_calculated_model_data_frames[len-1].0.clone())
         } else {
             None
-        }
-        //None
+        }*/
+        None
     }
 
     pub fn set_position(&mut self, position: (f64, f64)) {
