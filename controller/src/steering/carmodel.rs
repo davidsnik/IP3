@@ -112,12 +112,13 @@ impl CarModel {
                 new_car_model_data_frame.orientation = angle;
                 
             }
+            else{
+                new_car_model_data_frame.orientation = last_frame.orientation;
+            }
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
 
             end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
-
-            radians = 0.0;
 
         } 
         else {
@@ -128,9 +129,10 @@ impl CarModel {
             let mut net_distance_y = radius * radians.sin();
 
             net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
+
+            new_car_model_data_frame.orientation = last_frame.orientation + radians;
         }
     
-        new_car_model_data_frame.orientation = last_frame.orientation + radians;
 
         new_car_model_data_frame.position.0 = last_frame.position.0 + net_distance * new_car_model_data_frame.orientation.cos();
         new_car_model_data_frame.position.1 = last_frame.position.1 + net_distance * new_car_model_data_frame.orientation.sin();
