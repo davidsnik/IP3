@@ -105,11 +105,11 @@ impl CarModel {
             
             if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
                 let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
-                if target_speed > 0.0 {
-                    new_car_model_data_frame.orientation = angle;
+                if target_speed < 0.0 {
+                    new_car_model_data_frame.orientation = angle - std::f64::consts::PI;
                 }
                 else{
-                    new_car_model_data_frame.orientation = angle - std::f64::consts::PI;
+                    new_car_model_data_frame.orientation = angle;
                 }       
             }
             else{
