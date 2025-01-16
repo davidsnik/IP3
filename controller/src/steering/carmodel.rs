@@ -77,7 +77,7 @@ impl CarModel {
 
         let last_speed_calculated = last_frame.speed;
 
-        if ((last_speed_calculated >= ((target_speed).abs() - 0.2)) && (target_speed > 0.0)) || ((last_speed_calculated <= target_speed) && (target_speed < 0.0)) {
+        if last_speed_calculated >= ((target_speed).abs() - 0.2) {
             average_speed = last_speed_calculated;
             end_speed = last_speed_calculated;
         }
@@ -118,13 +118,8 @@ impl CarModel {
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
             
-            if target_speed > 0.0 {
-                end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
-            }
-            else {
-                end_speed = -loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
-            }
-
+            end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
+            
         } 
         else {
             let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
@@ -139,12 +134,8 @@ impl CarModel {
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
 
-            if target_speed > 0.0 {
-                end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
-            }
-            else {
-                end_speed = -loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
-            }
+            end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
+            
         }
         
 
