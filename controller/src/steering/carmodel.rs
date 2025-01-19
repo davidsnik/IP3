@@ -34,7 +34,7 @@ pub struct CarModel {
     latest_send_steering_pwms: Vec<(u8, Instant)>,
 }
 
-
+/* 
 impl CarModel {
     pub fn update(&mut self) {
         let instant_now = Instant::now();
@@ -151,6 +151,96 @@ impl CarModel {
 
 
     }
+    */
+
+    impl CarModel {
+        pub fn update(&mut self) {
+            let instant_now = Instant::now();
+    
+            if self.latest_received_positions.len() < 2 {
+                return;
+            }
+    
+            let (last_localisation_pos, last_localisation_instant) = self.latest_received_positions.last().unwrap();
+            let (second_last_locilisation_pos, second_last_locilisation_instant) = self.latest_received_positions[self.latest_received_positions.len() - 2];
+    
+            let mut model = CarModelDataFrame::empty();
+            let (last_frame, last_instant) = if let Some((last_car_model_frame, last_car_model_instant)) = self.latest_calculated_model_data_frames.last() {
+                if last_car_model_instant.elapsed() < last_localisation_instant.elapsed() {
+                    (last_car_model_frame.clone(), *last_car_model_instant)
+                } else {
+                    model.position = *last_localisation_pos;
+                    model.orientation = last_car_model_frame.orientation;
+                    model.speed = last_car_model_frame.speed;
+                    (model, *last_localisation_instant)
+                }
+            } else {
+                model.position = *last_localisation_pos;
+                (model, *last_localisation_instant)
+            }; // New Instant::now(), so you won't get 0 if you take the time difference
+    
+            let mut second_to_last_frame = &CarModelDataFrame::default();
+            if self.latest_calculated_model_data_frames.len() > 1 {
+                second_to_last_frame = &self.latest_calculated_model_data_frames[self.latest_calculated_model_data_frames.len() - 2].0;
+            }
+    
+            
+            let last_update_ran_time_passed = instant_now - last_instant;
+    
+            let target_speed = (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64 * CAR_SPEED_TO_M_PER_SECOND_RATIO;
+
+            let mut net_distance = 0.0;
+            
+            let mut new_car_model_data_frame = CarModelDataFrame::empty();
+            let mut radians = 0.0; 
+    
+            let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
+            
+            net_distance = last_frame.speed * (last_update_ran_time_passed.as_millis() as f64) * 1.0e-3;
+
+            let x_diff: f64 = last_localisation_pos.0 - second_last_locilisation_pos.0;
+            let y_diff: f64 = last_localisation_pos.1 - second_last_locilisation_pos.1;
+            
+            if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
+                let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
+                if target_speed < 0.0 {
+                    new_car_model_data_frame.orientation = angle - std::f64::consts::PI;
+                }
+                else{
+                    new_car_model_data_frame.orientation = angle;
+                }       
+            }
+            else{
+                if self.latest_received_positions.len() < 4 {
+                    new_car_model_data_frame.orientation = last_frame.orientation;
+                }
+                else{
+                    new_car_model_data_frame.orientation = 0.0;
+                }
+            }
+    
+            let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
+            
+            end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
+                
+            
+    
+    
+    
+            new_car_model_data_frame.position.0 = last_frame.position.0 + net_distance * new_car_model_data_frame.orientation.cos();
+            new_car_model_data_frame.position.1 = last_frame.position.1 + net_distance * new_car_model_data_frame.orientation.sin();
+            
+            new_car_model_data_frame.speed = end_speed;
+    
+            self.latest_calculated_model_data_frames.push((new_car_model_data_frame, instant_now));
+    
+    
+    
+        }
+
+
+
+
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
