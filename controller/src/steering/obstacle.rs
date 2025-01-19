@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 use tokio::time::Instant;
 
 
-use crate::constants::{ARENA_HEIGHT, ARENA_WIDTH, CAR_DIST_BEACON_TO_FRONT, CAR_DIST_FRONT_TO_ULTRASONE_DIST, OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE, OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS, OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING, OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH};
+use crate::constants::{ARENA_HEIGHT, ARENA_WIDTH, CAR_DIST_BEACON_TO_FRONT, CAR_DIST_FRONT_TO_ULTRASONE_DIST, OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE, OBSTACLE_DETECTOR_MIN_DIST_BETWEEN_OBS, OBSTACLE_DETECTOR_MIN_ULTRASONE_DISTANCE, OBSTACLE_DETECTOR_ULTRASONE_BEAM_ANGLE};
 
 use super::carmodel::CarModelDataFrame;
 
@@ -15,57 +15,30 @@ pub enum UltrasoneSide {
 
 #[derive(Clone)]
 struct RayRegion {
-    top_left: (f64, f64),
-    top_right: (f64, f64),
-    bottom_left: (f64, f64),
-    bottom_right: (f64, f64)
+    vert1: (f64, f64),
+    vert2: (f64, f64),
+    vert3: (f64, f64),
 }
 
 impl RayRegion {
     fn new(ray_start: (f64, f64), dist: f64, orient: f64) -> RayRegion {
-        let ray_end = (ray_start.0 + (dist * orient.cos()), ray_start.1 + (dist * orient.sin()));
-
         RayRegion {
-            top_left: (
-                (ray_end.0 - (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.cos())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient + (PI / 2.0)).cos()),
-                (ray_end.1 - (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.sin())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient + (PI / 2.0)).sin())
-            ),
-            top_right: (
-                (ray_end.0 - (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.cos())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient - (PI / 2.0)).cos()),
-                (ray_end.1 - (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.sin())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient - (PI / 2.0)).sin())
-            ),
-            bottom_left: (
-                (ray_start.0 + (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.cos())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient + (PI / 2.0)).cos()),
-                (ray_start.1 + (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.sin())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient + (PI / 2.0)).sin())
-            ),
-            bottom_right: (
-                (ray_start.0 + (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.cos())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient - (PI / 2.0)).cos()),
-                (ray_start.1 + (OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING * orient.sin())) + ((OBSTACLE_DETECTOR_ULTRASONE_RAY_WIDTH - OBSTACLE_DETECTOR_ULTRASONE_RAY_PADDING) * (orient - (PI / 2.0)).sin())
-            ),
+            vert1: ray_start,
+            vert2: (ray_start.0 + dist * (orient + OBSTACLE_DETECTOR_ULTRASONE_BEAM_ANGLE).cos(), ray_start.1 + dist * (orient + OBSTACLE_DETECTOR_ULTRASONE_BEAM_ANGLE).sin()),
+            vert3: (ray_start.0 + dist * (orient - OBSTACLE_DETECTOR_ULTRASONE_BEAM_ANGLE).cos(), ray_start.1 + dist * (orient - OBSTACLE_DETECTOR_ULTRASONE_BEAM_ANGLE).sin())
         }
     }
 
-    // (0<AM⋅AB<AB⋅AB)∧(0<AM⋅AD<AD⋅AD)
     fn point_is_in_region(&self, point: (f64, f64)) -> bool {
-        let (mx, my) = point;
-        let (ax, ay) = self.top_left;
-        let (bx, by) = self.top_right;
-        let (dx, dy) = self.bottom_left;
+      let (px, py) = point;
+      let (ax, ay) = self.vert1;
+      let (bx, by) = self.vert2;
+      let (cx, cy) = self.vert3;
 
-        let (amx, amy) = (mx-ax, my-ay);
-        let (abx, aby) = (bx-ax, by-ay);
-        let (adx, ady) = (dx-ax, dy-ay);
+      let w1 = (ax*(cy-ay)+(py-ay)*(cx-ax)-px*(cy-ay))/((by-ay)*(cx-ax)-(bx-ax)*(cy-ay));
+      let w2 = (py-ay-w1*(by-ay))/(cy-ay);
 
-        let am_dot_ab = amx*abx + amy*aby;
-        let ab_dot_ab = abx*abx + aby*aby;
-        let am_dot_ad = amx*adx + amy*ady;
-        let ad_dot_ad = adx*adx + ady*ady;
-
-        if 0.0 < am_dot_ab && am_dot_ab < ab_dot_ab && 0.0 < am_dot_ad && am_dot_ad < ad_dot_ad {
-            true
-        } else {
-            false
-        }
+      w1 >= 0.0 && w2 >= 0.0 && (w1 + w2 <= 1.0)
     }
 }
 // TODO use cone instead of rectangle for filtering wrong measurements with 23 degree beam angle
@@ -141,7 +114,7 @@ impl ObstacleDetector {
     pub fn set_ultrasone(&mut self, mut dist: u16, latest_frame: CarModelDataFrame, side: UltrasoneSide) {
         let data = ObstacleScanData::new(side, dist, latest_frame.position, latest_frame.orientation);
         
-        if dist > OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE {
+        if dist < OBSTACLE_DETECTOR_MIN_ULTRASONE_DISTANCE || dist > OBSTACLE_DETECTOR_MAX_ULTRASONE_DISTANCE {
             dist = u16::MAX;
         }
 
