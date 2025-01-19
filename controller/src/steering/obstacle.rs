@@ -135,7 +135,6 @@ pub struct ObstacleDetector {
 
 impl ObstacleDetector {
     pub fn predict_obstacle_positions(&self) -> Vec<(f64, f64)> {
-        // TODO instead of returning all saved scanned points instead group the obstacle scan points together and predict the obstacle centers?
         self.obstacle_points.iter().map(|ob| {ob.obstacle_pos}).collect()
     }
 
