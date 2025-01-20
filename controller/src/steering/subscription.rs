@@ -48,6 +48,11 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
         let mut walltest_start_instant: Instant = Instant::now();
         let mut walltest_breaking_start: Option<Instant> = None;
         let mut walltest_has_breaked: bool = false;
+
+        let mut initial_orienting = false;
+        let mut initial_orient_pos1 = None;
+        let mut initial_orient_pos2 = None;
+
         loop {
             tokio::select! {
                 _ = obstacle_detector_interval.tick() => {
@@ -88,12 +93,20 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             None
                         };
 
-                        let instructions = cs.steer(car_model.as_ref().unwrap().get_latest_frame(), obstacles);
+                        let instructions = if initial_orienting {
+                            Some(vec![SerialSenderMessage::ChangeMotorPWM(154), SerialSenderMessage::ChangeDirectionPWM(150)])
+                        } else {
+                            cs.steer(car_model.as_ref().unwrap().get_latest_frame(), obstacles)
+                        };
+                        
                         if instructions.is_none() {
                             mode = Mode::Inactive;
                             car_model = None;
                             car_steering = None;
                             obstacle_detector = None;
+                            initial_orienting = false;
+                            initial_orient_pos1 = None;
+                            initial_orient_pos2 = None;
 
                             if let Err(errmsg) = output.send(IcedMessage::ChallengeDone).await {
                                 println!("Failed to send message to iced state: {}", errmsg);
@@ -117,8 +130,6 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                     }
         
                     let received = received.unwrap();
-
-                    // TODO when starting certail challenges add way to determine initial orientation before starting car model and such (by driving forward a little can it be implemented.)
         
                     match received {
                         SteeringMessage::ReceivedSerialSubscriptionSender(serial_sender_received) => {
@@ -131,6 +142,9 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                     car_model = None;
                                     car_steering = None;
                                     obstacle_detector = None;
+                                    initial_orienting = false;
+                                    initial_orient_pos1 = None;
+                                    initial_orient_pos2 = None;
                                 },
                                 Mode::Manual => {
                                     car_model = Some(CarModel::default());
@@ -157,25 +171,30 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                                 },
                                 Mode::ChallengeA { target_coords } => {
                                     car_model = Some(CarModel::default());
+                                    initial_orienting = true;
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeA { target_coords }));
                                 },
                                 Mode::ChallengeB { target_coords_a, target_coords_b } => {
                                     car_model = Some(CarModel::default());
+                                    initial_orienting = true;
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeB { target_coords_a, target_coords_b }));
                                 },
                                 Mode::ChallengeC { target_coords } => {
                                     obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
+                                    initial_orienting = true;
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeC { target_coords }));
                                 },
                                 Mode::ChallengeD { target_coords } => {
                                     obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
+                                    initial_orienting = true;
                                     car_steering = Some(CarSteering::new(CarSteeringMode::ChallengeD { target_coords }));
                                 },
                                 Mode::FreeChallenge { target_coords } => {
                                     obstacle_detector = Some(ObstacleDetector::default());
                                     car_model = Some(CarModel::default());
+                                    initial_orienting = true;
                                     car_steering = Some(CarSteering::new(CarSteeringMode::FreeChallenge { target_coords }));
                                 },
                             }
@@ -248,7 +267,21 @@ fn steering_worker() -> impl Stream<Item = IcedMessage> {
                             }
                         },
                         SteeringMessage::ReceivedNewLocation(location) => {
-                            if let Some(car_model) = &mut car_model {
+                            if initial_orient_pos1.is_none() || initial_orient_pos2.is_none() {
+                                if initial_orient_pos1.is_none() {
+                                    initial_orient_pos1 = Some(location);
+                                } else {
+                                    let dist = CarSteering::pyth_distance(initial_orient_pos1.as_ref().unwrap().position, location.position);
+                                    if dist >= 20.0e-2 {
+                                        initial_orient_pos2 = Some(location);
+                                    }
+                                }
+                            } else if let Some(car_model) = &mut car_model {
+                                if initial_orienting {
+                                    initial_orienting = false;
+                                    car_model.set_position(initial_orient_pos1.as_ref().unwrap().position);
+                                    car_model.set_position(initial_orient_pos2.as_ref().unwrap().position);
+                                }
                                 car_model.set_position(location.position);
                             }
                         },

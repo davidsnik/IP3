@@ -87,7 +87,6 @@ impl SerialPortManager {
                         let res = serialport_connection.read(&mut recv_buff[prev_remaining_len..]);
 
                         if let Err(errmsg) = res {
-                            // TODO fix error handling
                             //println!("Error occured while attempting to receive serialport message: {}", errmsg);
                             //break;
                             continue;

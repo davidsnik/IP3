@@ -41,7 +41,6 @@ impl RayRegion {
       w1 >= 0.0 && w2 >= 0.0 && (w1 + w2 <= 1.0)
     }
 }
-// TODO use cone instead of rectangle for filtering wrong measurements with 23 degree beam angle
 #[derive(Clone)]
 struct ObstacleScanData {
     side: UltrasoneSide,
@@ -55,7 +54,7 @@ struct ObstacleScanData {
 
 impl ObstacleScanData {
     fn new(side: UltrasoneSide, dist: u16, car_pos: (f64, f64), car_orient: f64) -> ObstacleScanData {
-        let scan_dist = (dist as f64) / 100.0; // TODO incorporate measurement error offset if any
+        let scan_dist = (dist as f64) / 100.0;
         
         let ultrasone_pos = match side {
             UltrasoneSide::Left => {

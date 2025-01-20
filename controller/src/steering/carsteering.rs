@@ -51,10 +51,10 @@ impl CarSteering {
 
         let end_position = target_coords;
         let orientation = car_data.orientation;
-        let radius = 0.85;
+        let radius = LENGTH_BETWEEN_AXIS/(0.41f64).sin();
 
         let start_center_right = [start_point.0 + radius * orientation.cos(), start_point.1 - radius * orientation.sin()];
-        let start_center_left = [start_point.0 - radius * orientation.cos(), start_point.1 + radius - orientation.sin()];
+        let start_center_left = [start_point.0 - radius * orientation.cos(), start_point.1 + radius * orientation.sin()];
 
         let mut diff_center_right = Vec::new();
         let mut diff_center_left = Vec::new();
@@ -96,12 +96,9 @@ impl CarSteering {
             g_cost = 10.0364e-2;
         }
 
-        let total_cost: f64;
-        if !error_indicator {
-            total_cost = g_cost + h_dubin + h_a_search;
-        }
-        else {
-            total_cost = error_cost;
+        let mut total_cost= g_cost + h_dubin + h_a_search;
+        if error_indicator {
+            total_cost += error_cost;
         }
 
         return total_cost;
@@ -131,16 +128,18 @@ impl CarSteering {
     }
 
     pub fn a_search(start_coords: (f64, f64), end_point: (f64, f64), obstacles: &Vec<(f64, f64)>) -> f64 {
+        const STEP_SIZE: f64 = 1.0e-2;
+
         let mut result: f64 = 0.0;
 
         let finish = end_point;
         let mut start  = start_coords;
         
         loop {
-            let next_up = (start.0, start.1 + 5.0e-2);
-            let next_l = (start.0 - 5.0e-2, start.1);
-            let next_r = (start.0 + 5.0e-2, start.1);
-            let next_down = (start.0, start.1 - 5.0e-2);
+            let next_up = (start.0, start.1 + STEP_SIZE);
+            let next_l = (start.0 - STEP_SIZE, start.1);
+            let next_r = (start.0 + STEP_SIZE, start.1);
+            let next_down = (start.0, start.1 - STEP_SIZE);
 
             let next = [next_up, next_l, next_r, next_down];
 
@@ -156,8 +155,8 @@ impl CarSteering {
                 }
             }
 
-            if Self::pyth_distance(start, finish) >= 2.5e-2 {
-                result += 5.0e-2;
+            if Self::pyth_distance(start, finish) >= 5.0e-2 {
+                result += STEP_SIZE;
                 let min_cost = a_costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();
                 match min_cost {
                     0 => start.1 += next_up.1,
@@ -201,7 +200,7 @@ impl CarSteering {
 
         let next_straight = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin()); 
         let next_left = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos() - 0.74e-2 * latest_frame.orientation.sin(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin() + 0.74e-2 * latest_frame.orientation.cos());
-        let next_right = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos() + 0.74e-2 * latest_frame.orientation.sin(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin() + 0.74e-2 * latest_frame.orientation.sin());
+        let next_right = (latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos() + 0.74e-2 * latest_frame.orientation.sin(), latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin() - 0.74e-2 * latest_frame.orientation.sin());
         let next_back =  (-latest_frame.position.0 + 10.0e-2 * latest_frame.orientation.cos(), -latest_frame.position.1 + 10.0e-2 * latest_frame.orientation.sin());
 
         let next = [next_straight, next_left, next_right, next_back];
@@ -221,9 +220,9 @@ impl CarSteering {
 
         let pyth_distance = ((latest_frame.position.0 - end_point.0).powi(2) + (latest_frame.position.1 - end_point.1).powi(2)).powf(0.5);
 
-        if pyth_distance < 5.0e-2 && (self.latest_coord_i + 1) == end_points.len() {
+        if pyth_distance < 10.0e-2 && (self.latest_coord_i + 1) == end_points.len() {
             None
-        } else if pyth_distance < 5.0e-2 {
+        } else if pyth_distance < 10.0e-2 {
             self.latest_stop_instant = Some(Instant::now());
             self.latest_coord_i += 1;
             Some(vec![SerialSenderMessage::ChangeMotorPWM(150), SerialSenderMessage::ChangeDirectionPWM(150)])

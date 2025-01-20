@@ -70,7 +70,7 @@ impl CarModel {
         let last_update_ran_time_passed = instant_now - last_instant;
 
         let acceleration = (ACCEL_CONSTANT_A + ACCEL_CONSTANT_B * self.latest_received_voltages.last().unwrap_or(&(0.0, instant_now)).0.powi(2) as f64) * (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64;
-        let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
+        let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150.0) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
 
         let mut average_speed = 0.0;
         let mut end_speed = 0.0;
@@ -194,7 +194,7 @@ impl CarModel {
             
             let last_update_ran_time_passed = instant_now - last_instant;
     
-            let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
+            let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150.0) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
 
             let mut net_distance = 0.0;
             
@@ -218,7 +218,7 @@ impl CarModel {
                 }       
             }
             else{
-                if self.latest_received_positions.len() < 4 {
+                if self.latest_received_positions.len() > 4 {
                     new_car_model_data_frame.orientation = last_frame.orientation;
                 }
                 else{
@@ -294,17 +294,6 @@ impl CarModel {
 }
 
 /*
-// TODO: Move these to the constants file
-const ACCEL_CONSTANT_A: f64 = 1.0;
-const ACCEL_CONSTANT_B: f64 = 1.0;
-const LENGTH_BETWEEN_AXIS: f64 = 34.0;
-const ERROR_CONSTANT_A: f64 = 0.01;
-const ERROR_CONSTANT_B: f64 = 0.001;
-const CAR_SPEED_TO_CM_PER_SECOND_RATIO: f64 = 1.0;
-const AGRESSIVE: f64 = 1.0;
-const BREAKING: f64 = 0.02;
-const STARTING_VOLTAGE: f64 = 18.1;
-
 pub struct CarModel {
     x: f64,
     y: f64,
