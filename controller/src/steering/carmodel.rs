@@ -70,7 +70,7 @@ impl CarModel {
         let last_update_ran_time_passed = instant_now - last_instant;
 
         let acceleration = (ACCEL_CONSTANT_A + ACCEL_CONSTANT_B * self.latest_received_voltages.last().unwrap_or(&(0.0, instant_now)).0.powi(2) as f64) * (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64;
-        let target_speed = (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64 * CAR_SPEED_TO_M_PER_SECOND_RATIO;
+        let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
 
         let mut average_speed = 0.0;
         let mut end_speed = 0.0;
@@ -106,7 +106,7 @@ impl CarModel {
             if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
                 let angle = y_diff.atan2(x_diff); // if both differences are zero, this method returns zero
                 if target_speed < 0.0 {
-                    new_car_model_data_frame.orientation = angle - std::f64::consts::PI;
+                    new_car_model_data_frame.orientation = (angle - std::f64::consts::PI)  % (2.0 * std::f64::consts::PI);
                 }
                 else{
                     new_car_model_data_frame.orientation = angle;
@@ -137,7 +137,7 @@ impl CarModel {
 
             net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
 
-            new_car_model_data_frame.orientation = last_frame.orientation + radians;
+            new_car_model_data_frame.orientation = (last_frame.orientation + radians) % (2.0 * std::f64::consts::PI);
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
 
@@ -194,7 +194,7 @@ impl CarModel {
             
             let last_update_ran_time_passed = instant_now - last_instant;
     
-            let target_speed = (150 - self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64 * CAR_SPEED_TO_M_PER_SECOND_RATIO;
+            let target_speed = (((self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0) as f64) - 150) * CAR_SPEED_TO_M_PER_SECOND_RATIO;
 
             let mut net_distance = 0.0;
             
