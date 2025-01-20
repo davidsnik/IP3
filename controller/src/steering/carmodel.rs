@@ -32,10 +32,11 @@ pub struct CarModel {
 
     latest_send_wheel_pwms: Vec<(u8, Instant)>,
     latest_send_steering_pwms: Vec<(u8, Instant)>,
-    latest_diff: (u8, u8)
+    latest_diff: (u8, u8),
+    latest_mod: f64
 }
 
-/*
+
 impl CarModel {
     
     pub fn update(&mut self) {
@@ -115,7 +116,7 @@ impl CarModel {
             }
             else{
                 new_car_model_data_frame.orientation = last_frame.orientation;
-                end_speed = 0.0;
+                end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
             }
 
             
@@ -143,10 +144,10 @@ impl CarModel {
 
             let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
             if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
-            end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
+                end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
             }
             else{
-                end_speed = 0.0;
+                end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
             }
         }
         
@@ -162,8 +163,8 @@ impl CarModel {
 
 
 
-    } */
-    
+    } 
+    /*
     impl CarModel {
         pub fn update(&mut self) {
             let instant_now = Instant::now();
@@ -238,7 +239,7 @@ impl CarModel {
             new_car_model_data_frame.speed = end_speed;
 
             if self.latest_send_steering_pwms.len() >= 2 {
-               const RADIANS_EXTRA: f64 = 1.2;
+               const RADIANS_EXTRA: f64 = 0.3;
                let latest_pwm = self.latest_send_steering_pwms[self.latest_send_steering_pwms.len()-1].0;
                let second_latest_pwm = self.latest_send_steering_pwms[self.latest_send_steering_pwms.len()-2].0;
                let diff = (second_latest_pwm, latest_pwm);
@@ -246,13 +247,13 @@ impl CarModel {
                 if self.latest_diff != diff {
                     match latest_pwm {
                         100 => {
-                            new_car_model_data_frame.orientation -= RADIANS_EXTRA;
+                            self.latest_mod = -RADIANS_EXTRA;
                         },
                         150 => {
-                            
+                            self.latest_mod = 0.0;
                         },
                         200 => {
-                            new_car_model_data_frame.orientation += RADIANS_EXTRA;
+                            self.latest_mod = RADIANS_EXTRA;
                         },
                         _ => {}
                     }
@@ -273,13 +274,15 @@ impl CarModel {
     
     
         }
-
+    */
 
 
     pub fn get_latest_frame(&self) -> Option<CarModelDataFrame> {
         let len = self.latest_calculated_model_data_frames.len();
         if len != 0 {
-            Some(self.latest_calculated_model_data_frames[len-1].0.clone())
+            let mut frame = self.latest_calculated_model_data_frames[len-1].0.clone();
+            frame.orientation += self.latest_mod;
+            Some(frame)
         } else {
             None
         }
@@ -321,8 +324,9 @@ impl CarModel {
             self.latest_send_steering_pwms[STEERING_CAR_MODEL_BUFFER_LEN-1] = timestamped;
         }
     }
+    
 }
-
+ 
 /*
 pub struct CarModel {
     x: f64,

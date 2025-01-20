@@ -93,7 +93,7 @@ impl CarSteering {
             g_cost = 10.0e-2;
         }
         else {
-            g_cost = 10.0364e-2;
+            g_cost = 8.02e-2;
         }
 
         let mut total_cost= g_cost + h_dubin + h_a_search;
@@ -155,7 +155,7 @@ impl CarSteering {
                 }
             }
 
-            if Self::pyth_distance(start, finish) >= 5.0e-2 {
+            if Self::pyth_distance(start, finish) >= 30.0e-2 {
                 result += STEP_SIZE;
                 let min_cost = a_costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();
                 match min_cost {
@@ -221,9 +221,9 @@ impl CarSteering {
 
         let pyth_distance = ((latest_frame.position.0 - end_point.0).powi(2) + (latest_frame.position.1 - end_point.1).powi(2)).powf(0.5);
 
-        if pyth_distance < 10.0e-2 && (self.latest_coord_i + 1) == end_points.len() {
+        if pyth_distance < 50.0e-2 && (self.latest_coord_i + 1) == end_points.len() {
             None
-        } else if pyth_distance < 30.0e-2 {
+        } else if pyth_distance < 50.0e-2 {
             self.latest_stop_instant = Some(Instant::now());
             self.latest_coord_i += 1;
             Some(vec![SerialSenderMessage::ChangeMotorPWM(150), SerialSenderMessage::ChangeDirectionPWM(150)])
