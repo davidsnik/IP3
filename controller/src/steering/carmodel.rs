@@ -125,8 +125,15 @@ impl CarModel {
             let mut radius = LENGTH_BETWEEN_AXIS / steering_angle.sin();
             radians = (average_speed * steering_angle.sin() / LENGTH_BETWEEN_AXIS) * ((last_update_ran_time_passed.as_millis() as f64) * 1.0e-3);
 
-            let mut net_distance_x = radius * radians.cos() - radius;
-            let mut net_distance_y = radius * radians.sin();
+            if radians > 0.0 {
+                let mut net_distance_x = radius * radians.cos() - radius;
+                let mut net_distance_y = radius * radians.sin();
+            }
+            else {
+                let mut net_distance_x = -(radius * radians.cos() - radius);
+                let mut net_distance_y = -(radius * radians.sin());
+            }
+            
 
             net_distance = (net_distance_x.powi(2) + net_distance_y.powi(2)).powf(0.5);
 
