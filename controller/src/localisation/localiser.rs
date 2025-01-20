@@ -243,6 +243,7 @@ impl Localiser for CorrelationDynamicRefLocaliser {
 
         let location = Location::from_x_y_and_error(estimates[best_index].0, estimates[best_index].1, estimates[best_index].2);
         self.previous_location = location.clone();
+        println!("{:?}", location);
 
         location
     }
@@ -345,7 +346,7 @@ impl Localiser for AmbiguityDynamicRefLocaliser {
         self.previous_location = location.clone();
 
         println!("Completed in: {:?}", Instant::now() - start_instant);
-
+        println!("{:?}", location);
         location
     }
 }

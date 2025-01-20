@@ -20,7 +20,7 @@ pub const MIC1_POS: (f64, f64, f64) = (0.0, 0.0, 0.5);
 pub const MIC2_POS: (f64, f64, f64) = (0.0, 4.61, 0.5);
 pub const MIC3_POS: (f64, f64, f64) = (4.595, 4.61, 0.5);
 pub const MIC4_POS: (f64, f64, f64) = (4.595, 0.0, 0.5);
-pub const MIC5_POS: (f64, f64, f64) = (-0.07, 2.315, 0.80);
+pub const MIC5_POS: (f64, f64, f64) = (-0.03, 2.315, 0.80);
 
 pub const ULTRASONE_REQUEST_INTERVAL: u64 = 100; // ms
 pub const VOLTAGE_REQUEST_INTERVAL: u64 = 1000; // ms

@@ -1,0 +1,122 @@
+Serial worker starting...
+Microphone worker starting...
+Localisation worker starting...
+Steering worker starting...
+Sending serial: EnableAudio(false)
+received: Ambiguity Dynamic Ref
+Sending serial: ChangeCarrierFreq(5500)
+Sending serial: ChangeBitFreq(2000)
+Sending serial: ChangeRepetitionCounter(750)
+Sending serial: ChangeAudioCode(3835974039)
+Sending serial: EnableAudio(true)
+Completed in: 268.017235ms
+Location { position: (0.3205549116905198, 0.31254063864834675), error: 0.017494058223637504 }
+Failed to parse string to receiver msg: SR580
+Failed to parse string to receiver msg: 7.2V
+Failed to parse string to receiver msg: 580
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Completed in: 290.263163ms
+Location { position: (0.323642521952791, 0.30821171528595026), error: 0.0253001081448956 }
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 294.160853ms
+Location { position: (0.3205549117814471, 0.31254063855580233), error: 0.017494058223637504 }
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Completed in: 296.820103ms
+Location { position: (0.3652982658029708, 0.35771846464843504), error: 0.018921264723692082 }
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 300.008176ms
+Location { position: (0.4448064539760159, 0.43091095207615465), error: 0.012357114195258475 }
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Sending serial: ChangeDirectionPWM(200)
+Changed steering pwm: 200
+Completed in: 297.735393ms
+Location { position: (0.5730568729921532, 0.553876610834961), error: 0.012774226243566477 }
+Sending serial: ChangeDirectionPWM(150)
+Changed steering pwm: 150
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Completed in: 300.730843ms
+Location { position: (0.796692201063685, 0.7562777291279886), error: 3.58443648800147e-5 }
+Completed in: 293.229876ms
+Location { position: (0.9847191961760479, 0.9598456686158745), error: 0.0028251276584948695 }
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 297.723215ms
+Location { position: (1.1651369805774583, 1.1513878886054165), error: 0.00020814562388300946 }
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Completed in: 297.821946ms
+Location { position: (1.4308016215567245, 1.4236014167739055), error: 0.0004865976797330602 }
+Failed to parse string to receiver msg: 0
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 298.585235ms
+Location { position: (1.7123125922949636, 1.6991866458253608), error: 0.0003951811261317797 }
+Sending serial: ChangeDirectionPWM(200)
+Changed steering pwm: 200
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Sending serial: ChangeDirectionPWM(150)
+Changed steering pwm: 150
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 298.757762ms
+Location { position: (2.0115383319951774, 1.9760098189894095), error: 0.0002843734954563553 }
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Sending serial: ChangeDirectionPWM(200)
+Changed steering pwm: 200
+Completed in: 298.92488ms
+Location { position: (2.2240579182828784, 2.183496473477047), error: 0.0013892146648132014 }
+Sending serial: ChangeDirectionPWM(150)
+Changed steering pwm: 150
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Completed in: 300.072329ms
+Location { position: (2.4404716793637635, 2.4309942657429287), error: 3.2397354921225495e-5 }
+Sending serial: ChangeDirectionPWM(200)
+Changed steering pwm: 200
+Completed in: 297.784965ms
+Location { position: (2.6702817954283153, 2.709615210904877), error: 0.00025460870504375366 }
+Sending serial: ChangeDirectionPWM(150)
+Changed steering pwm: 150
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 295.122115ms
+Location { position: (2.9032259897280435, 2.988395056247694), error: 4.640906404752367e-5 }
+Sending serial: ChangeMotorPWM(165)
+Changed motor pwm: 165
+Sending serial: ChangeMotorPWM(150)
+Changed motor pwm: 150
+Completed in: 298.123936ms
+Location { position: (3.1532174990257693, 3.316387741717503), error: 0.0003046393039176056 }
+Completed in: 298.567259ms
+Location { position: (3.399322216160966, 3.6389528533967854), error: 9.893751857271928e-5 }
+Completed in: 296.897208ms
+Location { position: (3.6053844398456776, 3.8978978558333797), error: 0.00026126082986225907 }
+Completed in: 294.927278ms
+Location { position: (3.7739356182652983, 4.098355341927183), error: 0.00010316224051916429 }
+Completed in: 297.155975ms
+Location { position: (3.9117616681265277, 4.313456784662465), error: 0.0007386179961640088 }
+Completed in: 357.130667ms
+Location { position: (3.917746081861062, 4.259849083705973), error: 3.698316247348318e-5 }
+Completed in: 279.370717ms
+Location { position: (3.8857612676367554, 4.216119264016136), error: 0.0003234699683965553 }
+Completed in: 300.5415ms
+Location { position: (3.8857612676367554, 4.216119264016136), error: 0.0003234699683965553 }
+Completed in: 304.819246ms
+Location { position: (3.9108626744482007, 4.252001926888892), error: 5.977404251685858e-5 }
+Completed in: 293.231981ms
+Location { position: (3.9108626744482007, 4.252001926888892), error: 5.977404251685858e-5 }
+Sending serial: EnableAudio(false)
+Completed in: 286.593496ms
+Location { position: (3.8825230044928807, 4.212438195763945), error: 0.0003513645989456568 }

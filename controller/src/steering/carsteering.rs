@@ -209,7 +209,8 @@ impl CarSteering {
 
         for (i, dir) in (0..4).zip([1, 0, 0, -1]) {
             let dubins = Self::dubins(next[i], end_point, &latest_frame);
-            let a_search = Self::a_search(next[i], end_point, latest_obstacles.as_ref().unwrap_or(&vec![]));
+            //let a_search = Self::a_search(next[i], end_point, latest_obstacles.as_ref().unwrap_or(&vec![]));
+            let a_search = 0.0;
             let error = if !Self::is_in_field(next[i]) || Self::is_in_obstacle_radius(next[i], latest_obstacles.as_ref().unwrap_or(&vec![])) {
                 true
             } else {
@@ -222,7 +223,7 @@ impl CarSteering {
 
         if pyth_distance < 10.0e-2 && (self.latest_coord_i + 1) == end_points.len() {
             None
-        } else if pyth_distance < 10.0e-2 {
+        } else if pyth_distance < 30.0e-2 {
             self.latest_stop_instant = Some(Instant::now());
             self.latest_coord_i += 1;
             Some(vec![SerialSenderMessage::ChangeMotorPWM(150), SerialSenderMessage::ChangeDirectionPWM(150)])
