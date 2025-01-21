@@ -188,6 +188,7 @@ impl CarSteering {
             let min_cost = a_costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();
             if Self::pyth_distance(start, finish) >= 10.0e-2 {
                 if error_mark[min_cost] == false {
+                    result += STEP_SIZE;
                     match min_cost {
                         0 => start = next_up,
                         1 => start = next_l,
