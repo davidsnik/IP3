@@ -127,48 +127,89 @@ impl CarSteering {
         return false;
     }
 
-    pub fn a_search(start_coords: (f64, f64), end_point: (f64, f64), obstacles: &Vec<(f64, f64)>) -> f64 {
+    fn round_to_n_decimal_places(value: f64, n: usize) -> f64 {
+        let factor = 10f64.powi(n as i32);
+        (value * factor).round()/factor
+    }
+    
+    pub fn a_search(start_position: (f64, f64), end_point: (f64, f64), obstacles: &Vec<(f64, f64)>) -> f64 {
         const STEP_SIZE: f64 = 1.0e-2;
-
+    
         let mut result: f64 = 0.0;
-
+        let mut error_mark = [false, false, false, false];
+        
         let finish = end_point;
-        let mut start  = start_coords;
+        let mut start  = start_position;
+        let mut previous_coords = Vec::new();
         
         loop {
-            let next_up = (start.0, start.1 + STEP_SIZE);
-            let next_l = (start.0 - STEP_SIZE, start.1);
-            let next_r = (start.0 + STEP_SIZE, start.1);
-            let next_down = (start.0, start.1 - STEP_SIZE);
-
+    
+            let next_up = (Self::round_to_n_decimal_places(start.0, 2), Self::round_to_n_decimal_places(start.1 + STEP_SIZE, 2));
+            let next_l = (Self::round_to_n_decimal_places(start.0 - STEP_SIZE, 2), Self::round_to_n_decimal_places(start.1, 2));
+            let next_r = (Self::round_to_n_decimal_places(start.0 + STEP_SIZE, 2), Self::round_to_n_decimal_places(start.1, 2));
+            let next_down = (Self::round_to_n_decimal_places(start.0, 2), Self::round_to_n_decimal_places(start.1 - STEP_SIZE, 2));
+    
             let next = [next_up, next_l, next_r, next_down];
-
-            let mut a_costs = [0.0; 4];
-
-            for (i, &next_pos) in next.iter().enumerate() {
-                a_costs[i] += Self::pyth_distance(next_pos, end_point);
-                if !Self::is_in_field(next_pos) {
-                    a_costs[i] += 1.0e3;
-                }
-                if Self::is_in_obstacle_radius(next_pos, obstacles) {
-                    a_costs[i] += 1.0e2;
-                }
+    
+            for i in 0..4 {
+                previous_coords.insert(0, next[i]);
             }
-
-            if Self::pyth_distance(start, finish) >= 5.0e-2 {
-                result += STEP_SIZE;
-                let min_cost = a_costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();
-                match min_cost {
-                    0 => start.1 += next_up.1,
-                    1 => start.0 += next_l.0,
-                    2 => start.0 += next_r.0,
-                    3 => start.1 += next_down.1,
-                    _ => panic!(),
+    
+            let mut a_costs = [0.0; 4];
+    
+            for (i, &next_pos) in next.iter().enumerate() {
+                a_costs[i] += Self::pyth_distance(next_pos, finish);
+                if previous_coords.len() > 4 {
+                    for j in 4..previous_coords.len() {
+                        if next[i] == previous_coords[j] {
+                            a_costs[i] = 1.0e4;
+                        }
+                    }
+                }
+    
+                if !Self::is_in_field(next_pos) {
+                    a_costs[i] = 1.0e3;
+    
+                }
+    
+                if Self::is_in_obstacle_radius(next_pos, obstacles) {
+                    a_costs[i] = 1.0e2;
+                }
+    
+                if !Self::is_in_field(next_pos) || Self::is_in_obstacle_radius(next_pos, obstacles) {
+                    error_mark[i] = true;
+                }
+                else {
+                    error_mark[i] = false;
+                }
+    
+            }
+    
+            let min_cost = a_costs.iter().enumerate().min_by(|(_, x), (_, y)| x.total_cmp(y)).map(|(index, _)| index).unwrap();
+            if Self::pyth_distance(start, finish) >= 10.0e-2 {
+                if error_mark[min_cost] == false {
+                    match min_cost {
+                        0 => start = next_up,
+                        1 => start = next_l,
+                        2 => start = next_r,
+                        3 => start = next_down,
+                        _ => panic!(),
+                    }
+                } else {
+                    result += 1.0;
+                    match min_cost {
+                        0 => start = next_up,
+                        1 => start = next_l,
+                        2 => start = next_r,
+                        3 => start = next_down,
+                        _ => panic!(),
+                    }  
                 }
             } else {
                 break;
-            } 
+            }
         }
+        
             
         return result;
     }
@@ -209,8 +250,7 @@ impl CarSteering {
 
         for (i, dir) in (0..4).zip([1, 0, 0, -1]) {
             let dubins = Self::dubins(next[i], end_point, &latest_frame);
-            //let a_search = Self::a_search(next[i], end_point, latest_obstacles.as_ref().unwrap_or(&vec![]));
-            let a_search = 0.0;
+            let a_search = Self::a_search(next[i], end_point, latest_obstacles.as_ref().unwrap_or(&vec![]));
             let error = if !Self::is_in_field(next[i]) || Self::is_in_obstacle_radius(next[i], latest_obstacles.as_ref().unwrap_or(&vec![])) {
                 true
             } else {
