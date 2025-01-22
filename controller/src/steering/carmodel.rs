@@ -1,6 +1,6 @@
 use iced::Radians;
 use tokio::time::Instant;
-use crate::constants::{ACCEL_CONSTANT_A, ACCEL_CONSTANT_B, CAR_MODEL_MIN_LOCALISATION_DIST, CAR_SPEED_TO_M_PER_SECOND_RATIO, ERROR_CONSTANT_A, ERROR_CONSTANT_B, LENGTH_BETWEEN_AXIS, STEERING_ANGLE_THRESHOLD, STEERING_CAR_MODEL_BUFFER_LEN};
+use crate::constants::{ACCEL_CONSTANT_A, ACCEL_CONSTANT_B, CAR_MODEL_MAX_STEERING_ANGLE, CAR_MODEL_MIN_LOCALISATION_DIST, CAR_SPEED_TO_M_PER_SECOND_RATIO, ERROR_CONSTANT_A, ERROR_CONSTANT_B, LENGTH_BETWEEN_AXIS, STEERING_ANGLE_THRESHOLD, STEERING_CAR_MODEL_BUFFER_LEN};
 use crate::localisation::location::Location;
 use crate::gui::Mode;
 
@@ -81,6 +81,7 @@ impl CarModel {
         let last_speed_calculated = last_frame.speed;
 
         let localisation_time_diff = second_last_locilisation_instant.elapsed() - last_localisation_instant.elapsed();
+        let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
         if loc_net_distance >= CAR_MODEL_MIN_LOCALISATION_DIST {
             end_speed = loc_net_distance / ((localisation_time_diff.as_millis() as f64) * 1.0e-3);
             average_speed = end_speed;
@@ -97,12 +98,10 @@ impl CarModel {
         let mut net_distance = 0.0;
         
         let last_sent_steering_pwm = self.latest_send_steering_pwms.last().unwrap_or(&(150, instant_now)).0;
-        let steering_angle = ((150 - last_sent_steering_pwm) as f64 * ( CAR_MODEL_MAX_STEERING_ANGLE /50.0));
+        let steering_angle = (150 - last_sent_steering_pwm) as f64 * ( CAR_MODEL_MAX_STEERING_ANGLE /50.0);
 
         let mut new_car_model_data_frame = CarModelDataFrame::empty();
         let mut radians = 0.0; 
-
-        let loc_net_distance = ((last_localisation_pos.0 - second_last_locilisation_pos.0).powi(2) + (last_localisation_pos.1 - second_last_locilisation_pos.1).powi(2)).sqrt();
         
 
         if (steering_angle.abs() < STEERING_ANGLE_THRESHOLD) || (self.latest_received_positions.len() < 5) {
